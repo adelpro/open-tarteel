@@ -162,7 +162,7 @@ function assignOrdinals(words) {
     byAyah.set(key, list);
   }
 
-  for (const [key, list] of byAyah) {
+  for (const list of byAyah.values()) {
     list.sort((a, b) => a.position - b.position || a.id - b.id);
     let ordinal = 0;
     for (const word of list) {
@@ -177,15 +177,15 @@ function assignOrdinals(words) {
   return byAyah;
 }
 
-/** Group refs by page, then line, in reading order. */
+/** Group references by page, then line, in reading order. */
 function groupLines(words) {
   const pages = new Map();
 
   for (const word of words) {
     const lines = pages.get(word.page) ?? new Map();
-    const refs = lines.get(word.line) ?? [];
-    refs.push(word);
-    lines.set(word.line, refs);
+    const references = lines.get(word.line) ?? [];
+    references.push(word);
+    lines.set(word.line, references);
     pages.set(word.page, lines);
   }
 
@@ -197,8 +197,8 @@ function groupLines(words) {
 
     const ordered = [...lines.entries()]
       .sort(([a], [b]) => a - b)
-      .map(([line, refs]) => {
-        refs.sort(
+      .map(([line, references]) => {
+        references.sort(
           (a, b) =>
             a.surah - b.surah ||
             a.ayah - b.ayah ||
@@ -206,11 +206,11 @@ function groupLines(words) {
               (b.ordinal === 0 ? Number.MAX_SAFE_INTEGER : b.ordinal)
         );
 
-        const surahs = new Set(refs.map((ref) => ref.surah));
+        const surahs = new Set(references.map((ref) => ref.surah));
         if (surahs.size > 1) {
           fail(
             `page ${page} line ${line}: mixes surahs ${[...surahs]} ` +
-              `(${refs
+              `(${references
                 .map((ref) => `${ref.surah}:${ref.ayah}#${ref.position}`)
                 .join(' ')})`
           );
@@ -218,7 +218,7 @@ function groupLines(words) {
 
         return {
           line,
-          words: refs.map((ref) => [ref.surah, ref.ayah, ref.ordinal]),
+          words: references.map((ref) => [ref.surah, ref.ayah, ref.ordinal]),
         };
       });
 
@@ -290,7 +290,10 @@ async function validate(pages, byAyah) {
       }
 
       if (!TEXT_EXCEPTIONS.has(key)) {
-        const tanzil = ayah.t.split(' ').slice(ayah.b).map(normalise);
+        const tanzil = ayah.t
+          .split(' ')
+          .slice(ayah.b)
+          .map((word) => normalise(word));
         const qf = words.map((word) => normalise(word.text));
         if (qf.length !== tanzil.length) {
           fail(`${key}: cannot compare text, ${qf.length} vs ${tanzil.length}`);
