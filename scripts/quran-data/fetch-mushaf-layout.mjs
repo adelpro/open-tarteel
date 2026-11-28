@@ -91,9 +91,7 @@ function collectWords(pages) {
     const page = index + 1;
 
     for (const verse of body.verses ?? []) {
-      const [surah, ayah] = String(verse.verse_key)
-        .split(':')
-        .map(Number);
+      const [surah, ayah] = String(verse.verse_key).split(':').map(Number);
       if (!Number.isInteger(surah) || !Number.isInteger(ayah)) {
         fail(`bad verse key: ${verse.verse_key}`);
       }
@@ -292,19 +290,14 @@ async function validate(pages, byAyah) {
       }
 
       if (!TEXT_EXCEPTIONS.has(key)) {
-        const tanzil = ayah.t
-          .split(' ')
-          .slice(ayah.b)
-          .map(normalise);
+        const tanzil = ayah.t.split(' ').slice(ayah.b).map(normalise);
         const qf = words.map((word) => normalise(word.text));
         if (qf.length !== tanzil.length) {
           fail(`${key}: cannot compare text, ${qf.length} vs ${tanzil.length}`);
         }
         for (let at = 0; at < qf.length; at++) {
           if (qf[at] !== tanzil[at]) {
-            fail(
-              `${key}:${at + 1}: QF ${qf[at]} !== Tanzil ${tanzil[at]}`
-            );
+            fail(`${key}:${at + 1}: QF ${qf[at]} !== Tanzil ${tanzil[at]}`);
           }
         }
       }
@@ -320,9 +313,7 @@ async function validate(pages, byAyah) {
 }
 
 function render(pages) {
-  const body = pages
-    .map((page) => JSON.stringify(page))
-    .join(',\n');
+  const body = pages.map((page) => JSON.stringify(page)).join(',\n');
   return `{"api":${JSON.stringify(BASE)},"pages":[\n${body}\n]}\n`;
 }
 
@@ -381,7 +372,9 @@ async function main() {
       `${EXPECTED_LAYOUT.markers} markers`
   );
   console.log(`sha256 ${digest}`);
-  console.log('pin this digest in scripts/quran-data/sources.mjs (LAYOUT.sha256)');
+  console.log(
+    'pin this digest in scripts/quran-data/sources.mjs (LAYOUT.sha256)'
+  );
   console.log('then run: yarn data:fetch:layout --check');
 }
 

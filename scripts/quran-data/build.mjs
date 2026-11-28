@@ -129,7 +129,9 @@ const buildLayout = async () => {
   const source = JSON.parse(buffer.toString('utf8'));
   const pages = source.pages;
   if (!Array.isArray(pages) || pages.length !== EXPECTED_LAYOUT.pages) {
-    fail(`layout pages: expected ${EXPECTED_LAYOUT.pages}, got ${pages?.length}`);
+    fail(
+      `layout pages: expected ${EXPECTED_LAYOUT.pages}, got ${pages?.length}`
+    );
   }
 
   const bySurah = new Map();
@@ -149,7 +151,9 @@ const buildLayout = async () => {
       const surahs = new Set();
       for (const ref of line.words) {
         if (!Array.isArray(ref) || ref.length !== 3) {
-          fail(`layout ${page.page}:${line.line}: bad ref ${JSON.stringify(ref)}`);
+          fail(
+            `layout ${page.page}:${line.line}: bad ref ${JSON.stringify(ref)}`
+          );
         }
         const [surah, ayah, ordinal] = ref;
         surahs.add(surah);
@@ -182,7 +186,8 @@ const buildLayout = async () => {
     ['surahs', bySurah.size, 114],
   ];
   for (const [label, actual, expected] of checks) {
-    if (actual !== expected) fail(`layout ${label}: expected ${expected}, got ${actual}`);
+    if (actual !== expected)
+      fail(`layout ${label}: expected ${expected}, got ${actual}`);
   }
 
   const payloads = new Map();

@@ -156,18 +156,24 @@ let layoutWords = 0;
 let layoutMarkers = 0;
 
 check('layout schema', layoutManifest.schema, 1);
-check('layout source digest', /^[a-f0-9]{64}$/.test(layoutManifest.sourceSha256) ? 1 : 0, 1);
+check(
+  'layout source digest',
+  /^[a-f0-9]{64}$/.test(layoutManifest.sourceSha256) ? 1 : 0,
+  1
+);
 check('layout files', layoutManifest.files.length, 114);
 check('layout total pages', layoutManifest.totals.pages, EXPECTED_LAYOUT.pages);
 check('layout total lines', layoutManifest.totals.lines, EXPECTED_LAYOUT.lines);
 check('layout total ayahs', layoutManifest.totals.ayahs, EXPECTED_LAYOUT.ayahs);
 check('layout total words', layoutManifest.totals.words, EXPECTED_LAYOUT.words);
-check('layout total markers', layoutManifest.totals.markers, EXPECTED_LAYOUT.markers);
+check(
+  'layout total markers',
+  layoutManifest.totals.markers,
+  EXPECTED_LAYOUT.markers
+);
 
 for (const file of layoutManifest.files) {
-  const payload = await readFile(
-    join(LAYOUT_OUTPUT_DIR, `${file.surah}.json`)
-  );
+  const payload = await readFile(join(LAYOUT_OUTPUT_DIR, `${file.surah}.json`));
   check(`layout file ${file.surah} digest`, sha256(payload), file.sha256);
 
   const data = JSON.parse(payload.toString('utf8'));
