@@ -26,7 +26,7 @@ export function AhkamRuleKey({
   return (
     <ul
       aria-label={locale === 'ar' ? 'أحكام التجويد' : 'Tajweed rules'}
-      className="flex flex-wrap items-baseline gap-x-4 gap-y-1"
+      className="flex flex-wrap items-baseline justify-center gap-x-4 gap-y-1"
     >
       {AHKAM_GROUPS.map((group) => {
         const active = activeGroups.has(group);

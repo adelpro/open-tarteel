@@ -62,9 +62,9 @@
 .word[data-marker='true'] {
   opacity: 1;
   /* The medallion's own side bearings are generous; keep it as tight as the
-     words around it. */
+     words around it without overlapping them. */
   padding-inline: 0;
-  margin-inline: -0.1em;
+  margin-inline: -0.05em;
 }
 
 .marker {

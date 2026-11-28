@@ -150,7 +150,8 @@ const appAssetsCache = {
     url.origin === self.location.origin &&
     (url.pathname.startsWith('/_next/static/') ||
       url.pathname.startsWith('/_next/image') ||
-      url.pathname.startsWith('/images/')),
+      url.pathname.startsWith('/images/') ||
+      url.pathname.startsWith('/fonts/')),
   handler: new NetworkFirst({
     cacheName: 'app-assets',
     networkTimeoutSeconds: 3,
@@ -252,6 +253,7 @@ const isAppAssetUrl = (url: URL) =>
   (url.pathname.startsWith('/_next/static/') ||
     url.pathname.startsWith('/_next/image') ||
     url.pathname.startsWith('/images/') ||
+    url.pathname.startsWith('/fonts/') ||
     url.pathname === '/favicon.ico');
 
 async function cacheOfflinePageAssets(response: Response) {
