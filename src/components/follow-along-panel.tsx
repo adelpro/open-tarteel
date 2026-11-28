@@ -272,7 +272,8 @@ export function FollowAlongPanel({
           <QuranLine
             words={line}
             maxFontSize={20}
-            minFontSize={12}
+            minFontSize={printedLine ? 10 : 16}
+            singleLine={printedLine != null}
             justify={justify}
             ariaLabel={ariaLabel}
           />

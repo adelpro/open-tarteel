@@ -32,8 +32,32 @@ export interface QuranLineProps {
   minFontSize?: number;
   /** Spread the words to both margins when the line fits. */
   justify?: boolean;
+  /** Never wrap; the caller is rendering one printed line. */
+  singleLine?: boolean;
   className?: string;
   ariaLabel?: string;
+}
+
+/**
+ * The unwrapped width of the words, their gaps and the line padding.
+ *
+ * `scrollWidth` is not usable here: on a centered or space-between flex row in
+ * RTL, Chromium reports less than the content width, so the fit would choose a
+ * size that still wraps. Each word's layout width is stable regardless of how
+ * the row is justified.
+ */
+export function measureContentWidth(element: HTMLElement): number {
+  const style = getComputedStyle(element);
+  const gap = Number.parseFloat(style.columnGap) || 0;
+  const padding =
+    (Number.parseFloat(style.paddingLeft) || 0) +
+    (Number.parseFloat(style.paddingRight) || 0);
+  const children = Array.from(element.children) as HTMLElement[];
+
+  if (children.length === 0) return padding;
+
+  const words = children.reduce((total, child) => total + child.offsetWidth, 0);
+  return words + gap * (children.length - 1) + padding;
 }
 
 /**
@@ -63,6 +87,7 @@ export function QuranLine({
   maxFontSize = 21,
   minFontSize = 14,
   justify = false,
+  singleLine = false,
   className,
   ariaLabel,
 }: QuranLineProps) {
@@ -74,26 +99,38 @@ export function QuranLine({
 
     const apply = () => {
       element.style.fontSize = `${maxFontSize}px`;
-      // A wrapping flex container reports scrollWidth === clientWidth, so the
-      // natural width must be measured with wrapping off, then restored.
-      element.style.whiteSpace = 'nowrap';
-      element.style.flexWrap = 'nowrap';
       const size = fitFontSize(
-        element.scrollWidth,
+        measureContentWidth(element),
         element.clientWidth,
         maxFontSize,
         minFontSize
       );
-      element.style.whiteSpace = '';
-      element.style.flexWrap = '';
       element.style.fontSize = `${size}px`;
     };
 
     apply();
-    if (typeof ResizeObserver === 'undefined') return;
+
+    // The marker face and Amiri can arrive after the first paint. Re-measure
+    // once they do, so the chosen size matches the glyphs actually rendered.
+    let cancelled = false;
+    if (typeof document !== 'undefined' && document.fonts?.ready) {
+      document.fonts.ready.then(() => {
+        if (!cancelled) apply();
+      });
+    }
+
+    if (typeof ResizeObserver === 'undefined') {
+      return () => {
+        cancelled = true;
+      };
+    }
+
     const observer = new ResizeObserver(apply);
     observer.observe(element);
-    return () => observer.disconnect();
+    return () => {
+      cancelled = true;
+      observer.disconnect();
+    };
   }, [words, maxFontSize, minFontSize]);
 
   return (
@@ -102,6 +139,7 @@ export function QuranLine({
       dir="rtl"
       lang="ar"
       data-justify={justify ? 'true' : undefined}
+      data-single-line={singleLine ? 'true' : undefined}
       className={cn(styles.line, className)}
       aria-label={ariaLabel}
     >

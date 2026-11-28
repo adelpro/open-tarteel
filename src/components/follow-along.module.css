@@ -27,10 +27,15 @@
   justify-content: space-between;
 }
 
+.line[data-single-line='true'] {
+  flex-wrap: nowrap;
+}
+
 .word {
   display: inline-block;
   padding-inline: 0.06em;
   border-radius: 0.35em;
+  white-space: nowrap;
   /* Transform, opacity and colour only. None of them takes part in layout,
      so a growing word cannot push the words beside it. Shared motion tokens:
      180ms state swap, standard easing (DESIGN.md). */
@@ -56,6 +61,10 @@
 
 .word[data-marker='true'] {
   opacity: 1;
+  /* The medallion's own side bearings are generous; keep it as tight as the
+     words around it. */
+  padding-inline: 0;
+  margin-inline: -0.1em;
 }
 
 .marker {
@@ -67,13 +76,14 @@
   line-height: 1;
   vertical-align: middle;
   white-space: nowrap;
-  color: var(--warm-ink);
+  color: inherit;
 }
 
 .legend {
   display: flex;
   flex-wrap: wrap;
   gap: 0.3rem 0.7rem;
+  justify-content: center;
   direction: rtl;
 }
 

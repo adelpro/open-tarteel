@@ -4,7 +4,12 @@ import { join } from 'node:path';
 import { render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { fitFontSize, QuranLine, type QuranLineWord } from './quran-line';
+import {
+  fitFontSize,
+  measureContentWidth,
+  QuranLine,
+  type QuranLineWord,
+} from './quran-line';
 
 const words: QuranLineWord[] = [
   { id: 1, chars: [{ ch: 'قُلْ', rule: null }], state: 'spoken' },
@@ -41,20 +46,31 @@ describe('QuranLine', () => {
     vi.restoreAllMocks();
   });
 
-  it('shrinks a long line instead of returning the maximum size', () => {
-    vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockImplementation(
-      function (this: Element) {
-        return (this as HTMLElement).style.whiteSpace === 'nowrap' ? 600 : 400;
-      }
-    );
-    vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(400);
+  it('sums word widths, gaps and padding for the unwrapped line', () => {
+    const line = document.createElement('div');
+    line.style.columnGap = '10px';
+    line.style.paddingLeft = '8px';
+    line.style.paddingRight = '6px';
 
-    const { container } = render(
-      <QuranLine words={words} maxFontSize={21} minFontSize={14} />
-    );
+    const first = document.createElement('span');
+    const second = document.createElement('span');
+    Object.defineProperty(first, 'offsetWidth', { value: 50 });
+    Object.defineProperty(second, 'offsetWidth', { value: 70 });
+    line.append(first, second);
+    document.body.append(line);
+
+    try {
+      expect(measureContentWidth(line)).toBe(144);
+    } finally {
+      line.remove();
+    }
+  });
+
+  it('marks a single printed line', () => {
+    const { container } = render(<QuranLine words={words} singleLine />);
     const line = container.querySelector('[lang="ar"]') as HTMLElement;
 
-    expect(line.style.fontSize).toBe('14px');
+    expect(line).toHaveAttribute('data-single-line', 'true');
   });
 
   it('marks a justified line', () => {
