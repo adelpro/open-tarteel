@@ -30,6 +30,8 @@ export interface QuranLineProps {
   words: QuranLineWord[];
   maxFontSize?: number;
   minFontSize?: number;
+  /** Spread the words to both margins when the line fits. */
+  justify?: boolean;
   className?: string;
   ariaLabel?: string;
 }
@@ -60,6 +62,7 @@ export function QuranLine({
   words,
   maxFontSize = 21,
   minFontSize = 14,
+  justify = false,
   className,
   ariaLabel,
 }: QuranLineProps) {
@@ -71,12 +74,18 @@ export function QuranLine({
 
     const apply = () => {
       element.style.fontSize = `${maxFontSize}px`;
+      // A wrapping flex container reports scrollWidth === clientWidth, so the
+      // natural width must be measured with wrapping off, then restored.
+      element.style.whiteSpace = 'nowrap';
+      element.style.flexWrap = 'nowrap';
       const size = fitFontSize(
         element.scrollWidth,
         element.clientWidth,
         maxFontSize,
         minFontSize
       );
+      element.style.whiteSpace = '';
+      element.style.flexWrap = '';
       element.style.fontSize = `${size}px`;
     };
 
@@ -92,6 +101,7 @@ export function QuranLine({
       ref={ref}
       dir="rtl"
       lang="ar"
+      data-justify={justify ? 'true' : undefined}
       className={cn(styles.line, className)}
       aria-label={ariaLabel}
     >

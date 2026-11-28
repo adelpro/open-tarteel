@@ -23,6 +23,10 @@
   white-space: normal;
 }
 
+.line[data-justify='true'] {
+  justify-content: space-between;
+}
+
 .word {
   display: inline-block;
   padding-inline: 0.06em;

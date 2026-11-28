@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { fitFontSize, QuranLine, type QuranLineWord } from './quran-line';
 
@@ -37,6 +37,33 @@ describe('fitFontSize', () => {
 });
 
 describe('QuranLine', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('shrinks a long line instead of returning the maximum size', () => {
+    vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockImplementation(
+      function (this: Element) {
+        return (this as HTMLElement).style.whiteSpace === 'nowrap' ? 600 : 400;
+      }
+    );
+    vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(400);
+
+    const { container } = render(
+      <QuranLine words={words} maxFontSize={21} minFontSize={14} />
+    );
+    const line = container.querySelector('[lang="ar"]') as HTMLElement;
+
+    expect(line.style.fontSize).toBe('14px');
+  });
+
+  it('marks a justified line', () => {
+    const { container } = render(<QuranLine words={words} justify />);
+    const line = container.querySelector('[lang="ar"]') as HTMLElement;
+
+    expect(line).toHaveAttribute('data-justify', 'true');
+  });
+
   it('renders every word and marks the current one', () => {
     const { container } = render(<QuranLine words={words} ariaLabel="سورة" />);
 
