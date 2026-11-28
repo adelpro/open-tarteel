@@ -124,6 +124,10 @@ describe('lineAt', () => {
     expect(lineAt(indexLines(lines), surahTwo, 2, null)?.lineIndex).toBe(0);
   });
 
+  it('follows a long ayah to its second printed line', () => {
+    expect(lineAt(indexLines(lines), surahTwo, 2, 5)?.lineIndex).toBe(1);
+  });
+
   it('returns null for an ayah the surah does not have', () => {
     expect(lineAt(indexLines(lines), surahTwo, 3, 1)).toBeNull();
   });
@@ -231,5 +235,23 @@ describe('loadSurahLines', () => {
     );
 
     await expect(loadSurahLines(2)).rejects.toThrow('HTTP 404');
+  });
+
+  it('rejects a malformed payload', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({ ok: true, json: async () => ({}) }))
+    );
+
+    await expect(loadSurahLines(2)).rejects.toThrow('invalid payload');
+  });
+
+  it('rejects a payload for another surah', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({ ok: true, json: async () => lines }))
+    );
+
+    await expect(loadSurahLines(3)).rejects.toThrow('invalid payload');
   });
 });

@@ -24,6 +24,30 @@ export interface SurahLineIndex {
 
 export const LINES_PATH = '/data/mushaf/lines';
 
+const isRef = (value: unknown): value is MushafLineRef =>
+  Array.isArray(value) &&
+  value.length === 2 &&
+  Number.isInteger(value[0]) &&
+  Number.isInteger(value[1]);
+
+const isSurahLines = (value: unknown, surah: number): value is SurahLines => {
+  if (!value || typeof value !== 'object') return false;
+  const data = value as Partial<SurahLines>;
+
+  return (
+    data.surah === surah &&
+    Array.isArray(data.lines) &&
+    data.lines.every(
+      (line) =>
+        line != null &&
+        Number.isInteger(line.page) &&
+        Number.isInteger(line.line) &&
+        Array.isArray(line.words) &&
+        line.words.every((ref) => isRef(ref))
+    )
+  );
+};
+
 /** One surah's printed lines, lazy like `loadSurah`. */
 export async function loadSurahLines(
   surah: number,
@@ -36,7 +60,11 @@ export async function loadSurahLines(
   if (!response.ok) {
     throw new Error(`lines ${surah}: HTTP ${response.status}`);
   }
-  return (await response.json()) as SurahLines;
+  const data: unknown = await response.json();
+  if (!isSurahLines(data, surah)) {
+    throw new Error(`lines ${surah}: invalid payload`);
+  }
+  return data;
 }
 
 /** Index one surah so the panel can find an ayah's lines and QF word count. */
