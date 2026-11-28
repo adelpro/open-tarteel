@@ -39,25 +39,33 @@ export interface QuranLineProps {
 }
 
 /**
- * The unwrapped width of the words, their gaps and the line padding.
+ * The unwrapped width of the words and their gaps.
  *
  * `scrollWidth` is not usable here: on a centered or space-between flex row in
  * RTL, Chromium reports less than the content width, so the fit would choose a
  * size that still wraps. Each word's layout width is stable regardless of how
- * the row is justified.
+ * the row is justified. Padding is deliberately excluded: it does not scale
+ * with the font size, so the fit compares this against the padded width minus
+ * the padding.
  */
 export function measureContentWidth(element: HTMLElement): number {
   const style = getComputedStyle(element);
   const gap = Number.parseFloat(style.columnGap) || 0;
-  const padding =
-    (Number.parseFloat(style.paddingLeft) || 0) +
-    (Number.parseFloat(style.paddingRight) || 0);
   const children = Array.from(element.children) as HTMLElement[];
 
-  if (children.length === 0) return padding;
+  if (children.length === 0) return 0;
 
   const words = children.reduce((total, child) => total + child.offsetWidth, 0);
-  return words + gap * (children.length - 1) + padding;
+  return words + gap * (children.length - 1);
+}
+
+/** Left and right padding, which stays fixed when the font size changes. */
+export function measureContentPadding(element: HTMLElement): number {
+  const style = getComputedStyle(element);
+  return (
+    (Number.parseFloat(style.paddingLeft) || 0) +
+    (Number.parseFloat(style.paddingRight) || 0)
+  );
 }
 
 /**
@@ -99,9 +107,11 @@ export function QuranLine({
 
     const apply = () => {
       element.style.fontSize = `${maxFontSize}px`;
+      const padding = measureContentPadding(element);
+      const available = element.clientWidth - padding - 2;
       const size = fitFontSize(
         measureContentWidth(element),
-        element.clientWidth,
+        Math.max(0, available),
         maxFontSize,
         minFontSize
       );

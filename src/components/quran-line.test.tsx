@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
   fitFontSize,
+  measureContentPadding,
   measureContentWidth,
   QuranLine,
   type QuranLineWord,
@@ -46,7 +47,7 @@ describe('QuranLine', () => {
     vi.restoreAllMocks();
   });
 
-  it('sums word widths, gaps and padding for the unwrapped line', () => {
+  it('sums word widths and gaps, and reports padding separately', () => {
     const line = document.createElement('div');
     line.style.columnGap = '10px';
     line.style.paddingLeft = '8px';
@@ -60,7 +61,8 @@ describe('QuranLine', () => {
     document.body.append(line);
 
     try {
-      expect(measureContentWidth(line)).toBe(144);
+      expect(measureContentWidth(line)).toBe(130);
+      expect(measureContentPadding(line)).toBe(14);
     } finally {
       line.remove();
     }
