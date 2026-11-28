@@ -10,7 +10,6 @@ import {
 } from '@/services/quran-text/rules';
 import { cn } from '@/utils';
 
-import { AyahMarker } from './ayah-marker';
 import styles from './follow-along.module.css';
 
 export interface QuranLineChar {
@@ -105,7 +104,9 @@ export function QuranLine({
           aria-current={word.state === 'current' ? 'true' : undefined}
         >
           {word.markerNumber != null ? (
-            <AyahMarker number={word.markerNumber} />
+            <span className={styles.marker} aria-hidden="true">
+              ﴾{word.markerNumber}﴿
+            </span>
           ) : (
             word.chars.map((char, index) => {
               const group = ruleGroup(char.rule);

@@ -82,13 +82,22 @@ describe('QuranLine', () => {
     expect(coloured[0].getAttribute('style')).toContain('--tajweed-madd');
   });
 
-  it('renders an ayah marker instead of glyphs when asked', () => {
+  it('renders an ayah marker in the AyatMarker face', () => {
     const { container } = render(
       <QuranLine words={[{ id: 9, chars: [], markerNumber: 112 }]} />
     );
 
-    expect(screen.getByText('١١٢')).toBeInTheDocument();
+    const marker = screen.getByText('﴾112﴿');
+    expect(marker).toHaveAttribute('aria-hidden', 'true');
     expect(container.querySelector('[aria-hidden="true"]')).not.toBeNull();
+
+    const css = readFileSync(
+      join(process.cwd(), 'src/components/follow-along.module.css'),
+      'utf8'
+    );
+    expect(css).toContain("font-family: 'AyatMarker'");
+    expect(css).toContain("url('/fonts/ayat-quran-2.ttf')");
+    expect(css).not.toContain('/ayah-marker.svg');
   });
 
   it('uses the loaded Amiri variable, never the fictional Amiri Quran face', () => {
