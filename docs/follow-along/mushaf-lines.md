@@ -112,9 +112,10 @@ distributed on FontSpace as freeware.
 - `src/components/follow-along-panel.tsx`: loads the surah's lines with the text
   and timings, resolves the active line, and keeps the ayah line as the fallback
   when the layout is missing or timing coverage drops below 85%.
-- `src/components/quran-line.tsx`: unchanged state styling; measures its
-  unwrapped width so a long line shrinks instead of wrapping, and can justify a
-  line to both margins.
+- `src/components/quran-line.tsx`: unchanged state styling; measures the sum of
+  word widths, gaps and padding (not `scrollWidth`, which under-reports on a
+  justified RTL flex row), never wraps a printed line, and can justify a line to
+  both margins.
 
 ## Commands
 

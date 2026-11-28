@@ -96,6 +96,37 @@ content with integer times.
 `flag` was `1` in every sampled row and `estimated` was always empty; both are
 undocumented, so neither is relied upon.
 
+## 6. Printed line layout: Quran Foundation
+
+| Field    | Value                                                                          |
+| -------- | ------------------------------------------------------------------------------ |
+| Endpoint | `api.quran.com/api/v4/verses/by_page/{1..604}`                                 |
+| Shape    | `verses[].words[]` with `line_number`, `position`, `char_type_name`            |
+| Pinned   | `data/sources/mushaf-layout.json`, SHA-256 in `scripts/quran-data/sources.mjs` |
+| Totals   | 604 pages, 8,820 lines, 6,236 ayahs, 77,429 words, 6,236 markers               |
+| Licence  | Quran Foundation content terms; the output is line membership only             |
+
+The fetch keys each word by the page it was requested for, not by
+`word.page_number`: that field occasionally names the page the verse was
+requested from. The source is regenerated with `yarn data:fetch:layout` and
+verified offline with `--check`. Details: [mushaf-lines.md](mushaf-lines.md).
+
+## 7. Ayah marker face: Ayat Quran 2
+
+| Field    | Value                                                           |
+| -------- | --------------------------------------------------------------- |
+| File     | `public/fonts/ayat-quran-2.ttf` (869 KB)                        |
+| Designer | elharrak                                                        |
+| Source   | <https://www.fontspace.com/ayat-quran-286-font-f111904>         |
+| Listed   | FontSpace category **Freeware / Donations**                     |
+| Use      | The ayah number medallion `﴾{number}﴿` in the follow-along line |
+
+The font's name table carries the designer's copyright line and a blog URL. The
+FontSpace listing is the recorded licence source. Confirm redistribution and
+commercial-use terms with the designer before relying on this face outside the
+current app; replacing it with an OFL face is the fallback if that confirmation
+is not available.
+
 ## Provider logos (About page)
 
 The four marks in `public/images/providers/` are local typographic wordmarks
@@ -113,6 +144,8 @@ so the credits section works offline.
 
 - Tanzil Quran Text (Uthmani v1.0.2): CC BY 3.0 + Tanzil terms.
 - quran-tajweed @ `6689c33`: CC BY 4.0.
+- Printed line layout: Quran Foundation content API, line membership only.
+- Ayah marker face: Ayat Quran 2 by elharrak, FontSpace freeware listing.
 - English: _The Noble Qur'an_, Al-Hilali & Khan (Darussalam), via QuranEnc -
   CC BY-ND, unmodified.
 - Quran.com / Quran Foundation and MP3Quran: provider terms.
