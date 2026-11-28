@@ -18,6 +18,10 @@ node_modules
 # the next `yarn data:build` would undo it. Format is owned by the script.
 public/data/quran
 
+# Generated printed-line layout and its pinned source. Same reason.
+public/data/mushaf
+data/sources/mushaf-layout.json
+
 # Ignore logs
 *.log
 

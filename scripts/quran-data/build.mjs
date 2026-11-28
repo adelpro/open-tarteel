@@ -15,9 +15,17 @@
 
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
-import { DATA_VERSION, EXPECTED, OUTPUT_DIR, SOURCES } from './sources.mjs';
+import {
+  DATA_VERSION,
+  EXPECTED,
+  EXPECTED_LAYOUT,
+  LAYOUT,
+  LAYOUT_OUTPUT_DIR,
+  OUTPUT_DIR,
+  SOURCES,
+} from './sources.mjs';
 
 const sha256 = (value) => createHash('sha256').update(value).digest('hex');
 
@@ -99,6 +107,127 @@ const parseTajweed = (buffer) => {
     );
   }
   return byKey;
+};
+
+const LAYOUT_MANIFEST = join(dirname(LAYOUT_OUTPUT_DIR), 'manifest.json');
+
+/**
+ * Read the pinned printed-line source and build one compact file per surah.
+ * No printed line mixes two surahs, so every line belongs to exactly one file.
+ */
+const buildLayout = async () => {
+  const buffer = await readFile(LAYOUT.path);
+  const digest = sha256(buffer);
+  if (digest !== LAYOUT.sha256) {
+    fail(
+      `${LAYOUT.id}: ${LAYOUT.path} does not match the pinned hash\n` +
+        `  expected ${LAYOUT.sha256}\n  received ${digest}\n` +
+        `  run: yarn data:fetch:layout`
+    );
+  }
+
+  const source = JSON.parse(buffer.toString('utf8'));
+  const pages = source.pages;
+  if (!Array.isArray(pages) || pages.length !== EXPECTED_LAYOUT.pages) {
+    fail(`layout pages: expected ${EXPECTED_LAYOUT.pages}, got ${pages?.length}`);
+  }
+
+  const bySurah = new Map();
+  const seenAyahs = new Set();
+  let lines = 0;
+  let words = 0;
+  let markers = 0;
+
+  for (const page of pages) {
+    if (!Array.isArray(page.lines)) fail(`layout page ${page.page}: no lines`);
+
+    for (const line of page.lines) {
+      if (!Array.isArray(line.words) || line.words.length === 0) {
+        fail(`layout ${page.page}:${line.line}: empty line`);
+      }
+
+      const surahs = new Set();
+      for (const ref of line.words) {
+        if (!Array.isArray(ref) || ref.length !== 3) {
+          fail(`layout ${page.page}:${line.line}: bad ref ${JSON.stringify(ref)}`);
+        }
+        const [surah, ayah, ordinal] = ref;
+        surahs.add(surah);
+        seenAyahs.add(`${surah}:${ayah}`);
+        if (ordinal === 0) markers++;
+        else words++;
+      }
+
+      if (surahs.size !== 1) {
+        fail(`layout ${page.page}:${line.line}: mixes surahs ${[...surahs]}`);
+      }
+
+      const surah = line.words[0][0];
+      const list = bySurah.get(surah) ?? [];
+      list.push({
+        page: page.page,
+        line: line.line,
+        words: line.words.map(([, ayah, ordinal]) => [ayah, ordinal]),
+      });
+      bySurah.set(surah, list);
+      lines++;
+    }
+  }
+
+  const checks = [
+    ['lines', lines, EXPECTED_LAYOUT.lines],
+    ['ayahs', seenAyahs.size, EXPECTED_LAYOUT.ayahs],
+    ['words', words, EXPECTED_LAYOUT.words],
+    ['markers', markers, EXPECTED_LAYOUT.markers],
+    ['surahs', bySurah.size, 114],
+  ];
+  for (const [label, actual, expected] of checks) {
+    if (actual !== expected) fail(`layout ${label}: expected ${expected}, got ${actual}`);
+  }
+
+  const payloads = new Map();
+  const files = [];
+
+  for (let surah = 1; surah <= 114; surah++) {
+    const list = bySurah.get(surah);
+    if (!list || list.length === 0) fail(`layout surah ${surah}: no lines`);
+    list.sort((a, b) => a.page - b.page || a.line - b.line);
+
+    let fileWords = 0;
+    let fileMarkers = 0;
+    for (const line of list) {
+      for (const [, ordinal] of line.words) {
+        if (ordinal === 0) fileMarkers++;
+        else fileWords++;
+      }
+    }
+
+    const payload = `${JSON.stringify({ surah, lines: list })}\n`;
+    payloads.set(surah, payload);
+    files.push({
+      surah,
+      lines: list.length,
+      words: fileWords,
+      markers: fileMarkers,
+      sha256: sha256(payload),
+    });
+  }
+
+  const manifest = {
+    schema: 1,
+    sourceSha256: LAYOUT.sha256,
+    api: LAYOUT.api,
+    totals: {
+      pages: pages.length,
+      lines,
+      ayahs: seenAyahs.size,
+      words,
+      markers,
+    },
+    files,
+  };
+
+  return { payloads, manifest };
 };
 
 const main = async () => {
@@ -184,6 +313,17 @@ const main = async () => {
     }
   }
 
+  const layout = await buildLayout();
+  await rm(dirname(LAYOUT_OUTPUT_DIR), { recursive: true, force: true });
+  await mkdir(LAYOUT_OUTPUT_DIR, { recursive: true });
+  for (const [surah, payload] of layout.payloads) {
+    await writeFile(join(LAYOUT_OUTPUT_DIR, `${surah}.json`), payload);
+  }
+  await writeFile(
+    LAYOUT_MANIFEST,
+    `${JSON.stringify(layout.manifest, null, 2)}\n`
+  );
+
   const manifest = {
     schema: 1,
     dataVersion: DATA_VERSION,
@@ -223,6 +363,12 @@ const main = async () => {
   );
   console.log(`corpus ${corpusSha256}`);
   console.log(`wrote ${files.length} files to ${OUTPUT_DIR}`);
+  console.log(
+    `built ${layout.manifest.totals.lines} printed lines, ` +
+      `${layout.manifest.totals.words} words, ` +
+      `${layout.manifest.totals.markers} markers across ` +
+      `${layout.manifest.files.length} files`
+  );
 };
 
 main().catch((error) => {

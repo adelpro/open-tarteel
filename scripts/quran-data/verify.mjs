@@ -9,9 +9,14 @@
 
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
-import { EXPECTED, OUTPUT_DIR } from './sources.mjs';
+import {
+  EXPECTED,
+  EXPECTED_LAYOUT,
+  LAYOUT_OUTPUT_DIR,
+  OUTPUT_DIR,
+} from './sources.mjs';
 
 const sha256 = (value) => createHash('sha256').update(value).digest('hex');
 
@@ -67,6 +72,7 @@ const special = new Map([
   ['37:130', { w: 4, b: 0 }],
 ]);
 const seenSpecial = new Set();
+const ayahCounts = new Map();
 
 for (const file of manifest.files) {
   const path = join(OUTPUT_DIR, `${file.surah}.json`);
@@ -113,6 +119,7 @@ for (const file of manifest.files) {
     }
 
     const key = `${file.surah}:${ayahNumber}`;
+    ayahCounts.set(key, { w: ayah.w, b: ayah.b });
     if (special.has(key)) {
       seenSpecial.add(key);
       const want = special.get(key);
@@ -138,6 +145,82 @@ check('special ayat seen', seenSpecial.size, special.size);
 check('manifest ayahs', manifest.totals.ayahs, ayahs);
 check('manifest words', manifest.totals.words, words);
 
+/* Printed mushaf lines, generated from the pinned layout source. */
+const layoutManifest = JSON.parse(
+  await readFile(join(dirname(LAYOUT_OUTPUT_DIR), 'manifest.json'), 'utf8')
+);
+const seenLineWords = new Set();
+const seenLineMarkers = new Set();
+let layoutLines = 0;
+let layoutWords = 0;
+let layoutMarkers = 0;
+
+check('layout schema', layoutManifest.schema, 1);
+check('layout source digest', /^[a-f0-9]{64}$/.test(layoutManifest.sourceSha256) ? 1 : 0, 1);
+check('layout files', layoutManifest.files.length, 114);
+check('layout total pages', layoutManifest.totals.pages, EXPECTED_LAYOUT.pages);
+check('layout total lines', layoutManifest.totals.lines, EXPECTED_LAYOUT.lines);
+check('layout total ayahs', layoutManifest.totals.ayahs, EXPECTED_LAYOUT.ayahs);
+check('layout total words', layoutManifest.totals.words, EXPECTED_LAYOUT.words);
+check('layout total markers', layoutManifest.totals.markers, EXPECTED_LAYOUT.markers);
+
+for (const file of layoutManifest.files) {
+  const payload = await readFile(
+    join(LAYOUT_OUTPUT_DIR, `${file.surah}.json`)
+  );
+  check(`layout file ${file.surah} digest`, sha256(payload), file.sha256);
+
+  const data = JSON.parse(payload.toString('utf8'));
+  check(`layout file ${file.surah} surah`, data.surah, file.surah);
+  check(`layout file ${file.surah} lines`, data.lines.length, file.lines);
+
+  let fileWords = 0;
+  let fileMarkers = 0;
+
+  for (const line of data.lines) {
+    layoutLines++;
+    for (const [ayah, ordinal] of line.words) {
+      const key = `${file.surah}:${ayah}`;
+      const counts = ayahCounts.get(key);
+      if (!counts) {
+        failures.push(`layout line for ${key}: unknown ayah`);
+        continue;
+      }
+
+      if (ordinal === 0) {
+        fileMarkers++;
+        if (seenLineMarkers.has(key)) {
+          failures.push(`layout ${key}: duplicate marker`);
+        }
+        seenLineMarkers.add(key);
+      } else {
+        fileWords++;
+        const wordKey = `${key}:${ordinal}`;
+        if (seenLineWords.has(wordKey)) {
+          failures.push(`layout ${wordKey}: duplicate word`);
+        }
+        seenLineWords.add(wordKey);
+        if (ordinal < 1 || ordinal > counts.w - counts.b) {
+          failures.push(
+            `layout ${wordKey}: ordinal outside 1..${counts.w - counts.b}`
+          );
+        }
+      }
+    }
+  }
+
+  check(`layout file ${file.surah} words`, fileWords, file.words);
+  check(`layout file ${file.surah} markers`, fileMarkers, file.markers);
+  layoutWords += fileWords;
+  layoutMarkers += fileMarkers;
+}
+
+check('layout lines', layoutLines, EXPECTED_LAYOUT.lines);
+check('layout words', layoutWords, EXPECTED_LAYOUT.words);
+check('layout markers', layoutMarkers, EXPECTED_LAYOUT.markers);
+check('layout word refs', seenLineWords.size, EXPECTED_LAYOUT.words);
+check('layout marker refs', seenLineMarkers.size, EXPECTED_LAYOUT.markers);
+
 if (failures.length > 0) {
   console.error(`verify failed with ${failures.length} problem(s):`);
   for (const failure of failures.slice(0, 20)) console.error(`  ${failure}`);
@@ -147,4 +230,8 @@ if (failures.length > 0) {
 console.log(
   `ok: ${ayahs} ayahs, ${words} words, ${basmalaWords} basmala, ` +
     `${surahsWithBasmala} surahs with a prefix, ${manifest.files.length} files`
+);
+console.log(
+  `ok: ${layoutLines} printed lines, ${layoutWords} word refs, ` +
+    `${layoutMarkers} markers, ${layoutManifest.files.length} files`
 );
