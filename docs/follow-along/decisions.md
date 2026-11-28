@@ -22,7 +22,15 @@ Numbered so later discussions can cite them. Each is a call, not a preference.
 | D20 | No durations or harakat counts are displayed                             | Both are scoring inputs; the mode is explicitly not judgement      |
 | D21 | The mode is the line; the spectrum is never hidden                       | Pitch drawn on the voice read as judging it; the line is the claim |
 | D22 | The line preference is stored (`follow-along-line`), default on          | A reading preference must survive reloads; off hides the mode      |
+| D23 | Render the printed Madinah line, not the active ayah                     | The printed line is the unit a reader sees; the ayah is not        |
 
 D20 still applies after D21: nothing in the mode displays durations, harakat
 counts, or a verdict. The pitch contour and the ahkam rail are deleted, not
 parked; see [cleanup-pitch-contour.md](cleanup-pitch-contour.md).
+
+D23 details: line membership is pinned from the Quran Foundation content API and
+joined to Tanzil by `(ayah, word ordinal)`, with the basmala offset and the
+37:130 merge handled in `src/services/mushaf-lines`. Markers use the Ayat Quran 2
+face from `open-quran-view`, not the Quranpedia SVG. Missing layout data or a
+timing coverage below 85% falls back to the ayah line. Data and counts:
+[mushaf-lines.md](mushaf-lines.md).

@@ -23,6 +23,9 @@ mode no longer draws pitch at all; see [D21](decisions.md).
 - One mode inside the existing player, reachable from the mode switcher.
 - Word-level highlight and tajweed colouring, shown under the spectrum. The
   mode itself can be switched off in settings, which hides it entirely.
+- The line follows the printed Madinah mushaf line (15 lines per page) that
+  contains the active word, including neighbouring ayat and their markers. See
+  [mushaf-lines.md](mushaf-lines.md).
 - Word timings from Quran Foundation and the MP3Quran v4 recitations that pass
   the sampled word-timing probe.
 - Hafs ʿan ʿĀṣim only. Every other riwayah sees the mode disabled with a reason.
@@ -41,6 +44,7 @@ mode no longer draws pitch at all; see [D21](decisions.md).
 | ------------ | -------------------- | ---------------------------------------- |
 | Text         | Tanzil, Uthmani      | v1.0.2, pinned copy, CC BY 3.0           |
 | Tajweed      | cpfair/quran-tajweed | commit `6689c33`, CC BY 4.0              |
+| Line layout  | Quran Foundation     | content API, pinned sha256               |
 | English      | Itqan CMS asset 9    | Al-Hilali & Khan, v1.1.1-csv.1, CC BY-ND |
 | Word timings | Quran Foundation     | 13 chapter reciters, OAuth               |
 | Word timings | MP3Quran v4          | 168 probe-verified recitations, staging  |
@@ -50,6 +54,7 @@ Hashes, URLs and licences: [data-sources.md](data-sources.md).
 ## Documents
 
 - [decisions.md](decisions.md): what was decided and why.
+- [mushaf-lines.md](mushaf-lines.md): printed line layout, counts and the marker face.
 - [data-sources.md](data-sources.md): provenance, hashes, licences.
 - [reference-index.md](reference-index.md): ayah and word identity.
 - [timing-alignment.md](timing-alignment.md): provider payloads and the repair.
