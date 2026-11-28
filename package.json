@@ -39,6 +39,7 @@
     "clean": "rimraf .next node_modules",
     "data:build": "node scripts/quran-data/build.mjs",
     "data:fetch": "node scripts/quran-data/fetch-sources.mjs",
+    "data:fetch:layout": "node scripts/quran-data/fetch-mushaf-layout.mjs",
     "data:verify": "node scripts/quran-data/verify.mjs",
     "dev": "next dev",
     "dev:inspect": "cross-env NODE_OPTIONS='--inspect' next dev",

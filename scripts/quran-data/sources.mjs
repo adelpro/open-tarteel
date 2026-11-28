@@ -36,3 +36,25 @@ export const EXPECTED = {
 
 export const DATA_VERSION = '1.0.2+cpfair.6689c33';
 export const OUTPUT_DIR = 'public/data/quran';
+
+/**
+ * Printed-line layout from the Quran Foundation content API (the same endpoint
+ * open-quran-view uses). Generated once by `yarn data:fetch:layout`; the digest
+ * is pinned here so an accidental edit or a changed API stops the build.
+ */
+export const LAYOUT = {
+  id: 'mushaf-layout',
+  api: 'https://api.quran.com/api/v4',
+  path: 'data/sources/mushaf-layout.json',
+  sha256: 'ebe81525b187e0cc53ac3e6d91785bd694e7b4b678da43685c2d379bbf5e4599',
+};
+
+export const EXPECTED_LAYOUT = {
+  pages: 604,
+  lines: 8820,
+  ayahs: 6236,
+  words: 77429,
+  markers: 6236,
+};
+
+export const LAYOUT_OUTPUT_DIR = 'public/data/mushaf/lines';
