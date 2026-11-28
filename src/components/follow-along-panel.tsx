@@ -14,6 +14,13 @@ import {
   WORD_ANTICIPATION_MS,
   wordAt,
 } from '@/services/follow-along';
+import {
+  buildMushafLineWords,
+  indexLines,
+  lineAt,
+  loadSurahLines,
+  type SurahLines,
+} from '@/services/mushaf-lines';
 import { loadSurah, type SurahData } from '@/services/quran-text';
 import { ayahWordChars, ruleGroupsForWord } from '@/services/quran-text/rules';
 import type { AyahTiming, WordTiming } from '@/services/timings';
@@ -57,6 +64,7 @@ export function FollowAlongPanel({
     surah: SurahData;
     timings: AyahTiming[];
     words: WordTiming[];
+    lines: SurahLines | null;
   } | null>(null);
   const [active, setActive] = useState<{
     ayah: number;
@@ -81,14 +89,18 @@ export function FollowAlongPanel({
           ? (response.json() as Promise<TimingBody>)
           : Promise.reject(new Error(`timings ${response.status}`))
       ),
+      // The printed layout is an enhancement; a missing file falls back to the
+      // ayah line instead of blanking the panel.
+      loadSurahLines(surah, { signal: controller.signal }).catch(() => null),
     ])
-      .then(([surahData, timingBody]) => {
+      .then(([surahData, timingBody, lines]) => {
         if (controller.signal.aborted) return;
         const words = timingBody.words ?? [];
         setData({
           surah: surahData,
           timings: timingBody.timings ?? [],
           words,
+          lines,
         });
         setStatus(words.length > 0 ? 'ready' : 'empty');
         setActive({ ayah: 1, stored: null, fallback: false });
@@ -160,7 +172,30 @@ export function FollowAlongPanel({
     return () => cancelAnimationFrame(frame);
   }, [audio, data, repaired, source, surah]);
 
+  const lineIndex = useMemo(
+    () => (data?.lines ? indexLines(data.lines) : null),
+    [data?.lines]
+  );
+
+  const printedLine = useMemo(() => {
+    if (!data || !lineIndex || active.fallback) return null;
+
+    const found = lineAt(lineIndex, data.surah, active.ayah, active.stored);
+    if (!found) return null;
+
+    const words = buildMushafLineWords({
+      line: found.line,
+      index: lineIndex,
+      surahData: data.surah,
+      active,
+    });
+
+    return words ? { words, line: found.line } : null;
+  }, [active, data, lineIndex]);
+
   const line = useMemo<QuranLineWord[]>(() => {
+    if (printedLine) return printedLine.words;
+
     const ayah = data?.surah.ayahs[active.ayah - 1];
     if (!ayah) return [];
 
@@ -184,7 +219,7 @@ export function FollowAlongPanel({
     });
 
     return rendered;
-  }, [active, data]);
+  }, [active, data, printedLine]);
 
   // A word can carry several tajweed rules. Highlight every matching tag.
   const activeGroups = useMemo(
@@ -194,6 +229,20 @@ export function FollowAlongPanel({
       ),
     [line]
   );
+
+  const justify =
+    printedLine != null &&
+    printedLine.words.filter((word) => word.markerNumber == null).length >= 5;
+
+  const ariaLabel = printedLine
+    ? formatMessage(
+        { id: 'followAlong.line', defaultMessage: 'Line {line}' },
+        { line: printedLine.line.line }
+      )
+    : formatMessage(
+        { id: 'followAlong.ayah', defaultMessage: 'Ayah {ayah}' },
+        { ayah: active.ayah }
+      );
 
   return (
     <section
@@ -223,11 +272,9 @@ export function FollowAlongPanel({
           <QuranLine
             words={line}
             maxFontSize={20}
-            minFontSize={16}
-            ariaLabel={formatMessage(
-              { id: 'followAlong.ayah', defaultMessage: 'Ayah {ayah}' },
-              { ayah: active.ayah }
-            )}
+            minFontSize={12}
+            justify={justify}
+            ariaLabel={ariaLabel}
           />
           {showAhkam ? (
             <div className="mt-2">

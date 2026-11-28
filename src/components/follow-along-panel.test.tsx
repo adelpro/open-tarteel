@@ -1,9 +1,10 @@
 import { render, screen } from '@testing-library/react';
 import { createStore, Provider } from 'jotai';
 import { IntlProvider } from 'react-intl';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ahkamTagsAtom } from '@/jotai/atom';
+import { loadSurahLines } from '@/services/mushaf-lines';
 import type { AyahData, SurahData } from '@/services/quran-text/types';
 
 import { FollowAlongPanel } from './follow-along-panel';
@@ -23,9 +24,21 @@ const ayah: AyahData = {
 
 const surah: SurahData = { surah: 112, ayahs: [ayah] };
 
+const fixtures = vi.hoisted(() => ({ surah: null as SurahData | null }));
+
 vi.mock('@/services/quran-text', () => ({
-  loadSurah: vi.fn(() => Promise.resolve(surah)),
+  loadSurah: vi.fn(() => Promise.resolve(fixtures.surah)),
 }));
+
+vi.mock('@/services/mushaf-lines', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/services/mushaf-lines')>()),
+  loadSurahLines: vi.fn(),
+}));
+
+beforeEach(() => {
+  fixtures.surah = surah;
+  vi.mocked(loadSurahLines).mockRejectedValue(new Error('no layout'));
+});
 
 const renderPanel = (ahkamTags = true) => {
   const store = createStore();
@@ -66,6 +79,59 @@ const stubTimings = (words: number) =>
   );
 
 describe('FollowAlongPanel', () => {
+  it('renders the printed line across two ayat', async () => {
+    fixtures.surah = {
+      surah: 2,
+      ayahs: [
+        {
+          t: 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ الٓمٓ',
+          w: 5,
+          b: 4,
+          r: [],
+        },
+        {
+          t: 'ذَٰلِكَ ٱلْكِتَٰبُ لَا رَيْبَ فِيهِ هُدًى لِّلْمُتَّقِينَ',
+          w: 7,
+          b: 0,
+          r: [],
+        },
+      ],
+    };
+    vi.mocked(loadSurahLines).mockResolvedValue({
+      surah: 2,
+      lines: [
+        {
+          page: 2,
+          line: 3,
+          words: [
+            [1, 1],
+            [1, 0],
+            [2, 1],
+            [2, 2],
+            [2, 3],
+            [2, 0],
+          ],
+        },
+      ],
+    });
+    stubTimings(8);
+    renderPanel();
+
+    const line = await screen.findByLabelText('Line 3');
+    expect(line.textContent).toContain('الٓمٓ');
+    expect(line.textContent).not.toContain('بسم');
+    expect(line.textContent).toContain('﴾1﴿');
+    expect(line.textContent).toContain('﴾2﴿');
+  });
+
+  it('falls back to the ayah line when the layout is missing', async () => {
+    stubTimings(4);
+    renderPanel();
+
+    const line = await screen.findByLabelText('Ayah 1');
+    expect(line.textContent).toContain('قُلْ');
+  });
+
   it('renders the ayah line and its colour key', async () => {
     stubTimings(4);
     renderPanel();

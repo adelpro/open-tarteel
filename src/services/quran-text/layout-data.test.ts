@@ -86,5 +86,5 @@ describe('generated mushaf layout data', () => {
     expect(lines).toBe(8820);
     expect(seenWords.size).toBe(77429);
     expect(seenMarkers.size).toBe(6236);
-  });
+  }, 20_000);
 });

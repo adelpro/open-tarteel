@@ -279,6 +279,7 @@
   "followAlong.loading": "Loading word timings…",
   "followAlong.noTimings": "No word timings for this surah.",
   "followAlong.ayah": "Ayah {ayah}",
+  "followAlong.line": "Line {line}",
   "followAlong.disabled.offline": "Not available offline",
   "followAlong.disabled.provider": "This provider has no word timings",
   "followAlong.disabled.notHafs": "Hafs an Asim only",

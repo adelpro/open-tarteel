@@ -280,6 +280,7 @@
   "followAlong.loading": "جارٍ تحميل التوقيت…",
   "followAlong.noTimings": "لا توقيت للكلمات في هذه السورة.",
   "followAlong.ayah": "الآية {ayah}",
+  "followAlong.line": "السطر {line}",
   "followAlong.disabled.offline": "غير متاح دون اتصال",
   "followAlong.disabled.provider": "هذه الجهة لا توفّر توقيت الكلمات",
   "followAlong.disabled.notHafs": "متاح برواية حفص عن عاصم فقط",
