@@ -31,6 +31,8 @@ import { type OfflineMode, offlineModeAtom } from '@/jotai/offline-mode';
 import { isMp3QuranV4Enabled } from '@/services/reciters/flags';
 import { LinkSource } from '@/types';
 
+export const dynamic = 'force-dynamic';
+
 const AVAILABLE_SOURCES: { source: LinkSource; id: string }[] = [
   // The two word-timing providers are the defaults, so they come first.
   {
