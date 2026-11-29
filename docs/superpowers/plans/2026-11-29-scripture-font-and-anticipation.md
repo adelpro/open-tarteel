@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans. Steps use checkbox (`- [ ]`) syntax.
 
-**Goal:** Let the reader choose the follow-along scripture face (Amiri or DigitalKhatt Madina) from Settings, and light each word half a second before its recitation start.
+**Goal:** Let the reader choose the follow-along scripture face (Amiri or DigitalKhatt Madina) from Settings, and optionally lead each word by 0.5 s or 1 s; the default follows the audio exactly.
 
 **Architecture:** A persisted `scriptureFontAtom` drives a `data-scripture-font` attribute on `QuranLine`; each font gets a local asset, a CSS face, and its own fit metrics. The anticipation is one constant applied to the same clock position used for both the ayah and the word lookup, so the printed line and the highlight move together.
 
@@ -104,7 +104,7 @@ const SCRIPTURE_METRICS = {
 - [ ] The fit measurement stays font-agnostic; only the max/min and line-height change.
 - [ ] Keep the marker at `1.6em` and re-check its spacing with both faces.
 
-## Phase 4: Advance the current word by half a second
+## Phase 4: Word lead setting (default off)
 
 The code name is **anticipation**, not L-cut. The visual leads the audio, which is the mirror of an L-cut; “anticipation” is unambiguous.
 
@@ -116,7 +116,7 @@ The code name is **anticipation**, not L-cut. The visual leads the audio, which 
 
 **Interfaces:**
 
-- `WORD_ANTICIPATION_MS` becomes `500`.
+- `WORD_ANTICIPATION_MS` becomes `0` by default; the setting offers `500` and `1000`.
 - The panel computes one clock position and uses it for both lookups:
 
 ```ts
@@ -125,7 +125,7 @@ const ayah = ayahAt(data.timings, positionMs) ?? 1;
 const providerWord = wordAt(repairedAyah.words, positionMs);
 ```
 
-- [ ] Change the constant and update its comment to say why 0.5 s was chosen.
+- [ ] Change the constant and update its comment to say why zero is the default.
 - [ ] Apply `positionMs` to `ayahAt` and `wordAt`; do not add the offset twice.
 - [ ] Keep the existing hold-on-silence rule: if `wordAt` returns null and the ayah has not changed, keep the last stored word.
 - [ ] Tests:
@@ -157,5 +157,5 @@ const providerWord = wordAt(repairedAyah.words, positionMs);
 
 - **DigitalKhatt licence/provenance:** the Madina Quranic file must be pinned with its OFL text and source. If the exact file cannot be cleared, use Amiri only and keep the picker hidden.
 - **Metrics:** DigitalKhatt’s baseline and x-height differ; a size that fits in Amiri may look smaller or taller. The per-font metrics map is the tuning point.
-- **Anticipation:** 0.5 s is the default; 1 s is available. Check both against the voice before calling the default final.
+- **Anticipation:** zero is the default; 0.5 s and 1 s are available. Check both leads against the voice before recommending either.
 - **Payload:** Amiri is already loaded; DigitalKhatt adds ~1.3 MB OTF. Convert to WOFF2 if the install weight matters.

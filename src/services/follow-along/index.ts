@@ -6,10 +6,10 @@ import { LinkSource } from '@/types';
 
 /**
  * Default lead before a word's own start. The user can change it in Settings
- * (off, 0.5 s, 1 s); 0.5 s is the default. The panel reads the persisted
- * setting, not this constant.
+ * (off, 0.5 s, 1 s); zero follows the audio exactly and is the default. The
+ * panel reads the persisted setting, not this constant.
  */
-export const WORD_ANTICIPATION_MS = 500;
+export const WORD_ANTICIPATION_MS = 0;
 
 /** What a word is doing at this instant. */
 export type WordState = 'spoken' | 'current' | 'upcoming';

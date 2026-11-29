@@ -227,7 +227,7 @@
   "settings.scriptureFontDigitalKhatt": "DigitalKhatt",
   "settings.scriptureFontAmiri": "Amiri",
   "settings.wordAnticipation": "Word lead",
-  "settings.wordAnticipationDescription": "Light each word before the reciter reaches it. Half a second is the default; zero follows the audio exactly.",
+  "settings.wordAnticipationDescription": "Zero is the default and follows the audio exactly; choose 0.5 s or 1 s to lead the voice.",
   "settings.wordAnticipationOff": "Off",
   "settings.wordAnticipationHalf": "0.5 s",
   "settings.wordAnticipationOne": "1 s",

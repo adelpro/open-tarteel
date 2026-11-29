@@ -227,7 +227,7 @@
   "settings.scriptureFontDigitalKhatt": "DigitalKhatt",
   "settings.scriptureFontAmiri": "Amiri",
   "settings.wordAnticipation": "تقديم الكلمة",
-  "settings.wordAnticipationDescription": "أضئ الكلمة قبل أن يصل القارئ إليها. نصف الثانية هو الافتراضي، والصفر يتبع الصوت تمامًا.",
+  "settings.wordAnticipationDescription": "الصفر هو الافتراضي ويتبع الصوت تمامًا؛ اختر نصف الثانية أو الثانية للتقديم.",
   "settings.wordAnticipationOff": "دون",
   "settings.wordAnticipationHalf": "0.5 ث",
   "settings.wordAnticipationOne": "1 ث",

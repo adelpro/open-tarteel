@@ -473,7 +473,7 @@ export default function SettingsPage() {
                 {formatMessage({
                   id: 'settings.wordAnticipationDescription',
                   defaultMessage:
-                    'Light each word before the reciter reaches it. Half a second is the default; zero follows the audio exactly.',
+                    'Zero is the default and follows the audio exactly; choose 0.5 s or 1 s to lead the voice.',
                 })}
               </p>
               {mounted ? (
