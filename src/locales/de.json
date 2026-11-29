@@ -227,7 +227,7 @@
   "settings.scriptureFontDigitalKhatt": "DigitalKhatt",
   "settings.scriptureFontAmiri": "Amiri",
   "settings.wordAnticipation": "Wort-Vorlauf",
-  "settings.wordAnticipationDescription": "Hebt jedes Wort hervor, bevor der Rezitator es erreicht. Eine Sekunde ist der Standard; null folgt dem Audio exakt.",
+  "settings.wordAnticipationDescription": "Hebt jedes Wort hervor, bevor der Rezitator es erreicht. Eine halbe Sekunde ist der Standard; null folgt dem Audio exakt.",
   "settings.wordAnticipationOff": "Aus",
   "settings.wordAnticipationHalf": "0,5 s",
   "settings.wordAnticipationOne": "1 s",

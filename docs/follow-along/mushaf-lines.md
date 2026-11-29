@@ -120,7 +120,7 @@ DigitalKhatt lacks `U+06EA` (11:41) and `U+06EB` (12:11), so Amiri is kept in th
 stack for those two marks.
 
 Settings → Follow-along → **Word lead** controls how far the highlight runs
-ahead of the reciter: off, 0.5 s, or 1 s (default). The setting is persisted as
+ahead of the reciter: off, 0.5 s (default), or 1 s. The setting is persisted as
 `word-anticipation`. The lead is applied to the same clock position used for
 both the ayah and the word, so the printed line and the highlight move together.
 

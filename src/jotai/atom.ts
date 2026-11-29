@@ -185,12 +185,12 @@ export const scriptureFontAtom = createAtomWithStorage<ScriptureFont>(
 );
 
 /**
- * How far the highlight leads the reciter. 1 s is the default; the setting
+ * How far the highlight leads the reciter. 0.5 s is the default; the setting
  * offers off, 0.5 s and 1 s. Persisted like the other reading preferences.
  */
 export const wordAnticipationAtom = createAtomWithStorage<WordAnticipationMs>(
   'word-anticipation',
-  1000,
+  500,
   {
     getOnInit: true,
     validate: (value): value is WordAnticipationMs =>

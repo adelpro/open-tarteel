@@ -154,10 +154,10 @@ describe('wordAnticipationAtom', () => {
     vi.resetModules();
   });
 
-  it('defaults to one second', async () => {
+  it('defaults to half a second', async () => {
     const { wordAnticipationAtom } = await import('./atom');
 
-    expect(createStore().get(wordAnticipationAtom)).toBe(1000);
+    expect(createStore().get(wordAnticipationAtom)).toBe(500);
   });
 
   it('persists a chosen lead', async () => {
@@ -171,13 +171,13 @@ describe('wordAnticipationAtom', () => {
     unsubscribe();
   });
 
-  it('falls back to one second for an unknown lead', async () => {
+  it('falls back to half a second for an unknown lead', async () => {
     localStorage.setItem('word-anticipation', '250');
     const { wordAnticipationAtom } = await import('./atom');
     const store = createStore();
     const unsubscribe = store.sub(wordAnticipationAtom, () => {});
 
-    expect(store.get(wordAnticipationAtom)).toBe(1000);
+    expect(store.get(wordAnticipationAtom)).toBe(500);
     unsubscribe();
   });
 });

@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans. Steps use checkbox (`- [ ]`) syntax.
 
-**Goal:** Let the reader choose the follow-along scripture face (Amiri or DigitalKhatt Madina) from Settings, and light each word one second before its recitation start.
+**Goal:** Let the reader choose the follow-along scripture face (Amiri or DigitalKhatt Madina) from Settings, and light each word half a second before its recitation start.
 
 **Architecture:** A persisted `scriptureFontAtom` drives a `data-scripture-font` attribute on `QuranLine`; each font gets a local asset, a CSS face, and its own fit metrics. The anticipation is one constant applied to the same clock position used for both the ayah and the word lookup, so the printed line and the highlight move together.
 
@@ -14,12 +14,12 @@
 
 Use **two** faces, not a menu of many:
 
-| Face                            | Role                                     | Source                                                                                                | Licence                                              |
-| ------------------------------- | ---------------------------------------- | ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
-| Amiri                           | Default and fallback; Tanzil’s reference | already loaded via `next/font`                                                                        | OFL 1.1                                              |
-| DigitalKhatt **Madina Quranic** | Optional printed-Madinah look            | the 1.3 MB `digitalkhatt.otf` already used by `open-quran-view`, family `DigitalKhatt Madina Quranic` | OFL 1.1 (pin the file’s SHA and include the licence) |
+| Face                            | Role                                   | Source                                                                                                | Licence                                              |
+| ------------------------------- | -------------------------------------- | ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| Amiri                           | Fallback and reference; Tanzil’s Naskh | already loaded via `next/font`                                                                        | OFL 1.1                                              |
+| DigitalKhatt **Madina Quranic** | Default; optional printed-Madinah look | the 1.3 MB `digitalkhatt.otf` already used by `open-quran-view`, family `DigitalKhatt Madina Quranic` | OFL 1.1 (pin the file’s SHA and include the licence) |
 
-**Variant:** use **Madina Quranic**. Do not use:
+**Variant:** use **Madina Quranic**. The default is DigitalKhatt; Amiri stays as the fallback. Do not use:
 
 - `madina.woff2` from `DigitalKhatt/madinafont` — its family is **DigitalKhatt New Madina**, a modern design.
 - `alshamiyafont` — **Old Madina** (1978 Dar Al-Shamiya), a different historical edition.
@@ -54,7 +54,7 @@ Do not add Scheherazade New or Noto Naskh in this phase. They are easy later, bu
 }
 ```
 
-The default `.line` keeps `var(--font-amiri)`. The marker font (`AyatMarker`) is untouched.
+The base `.line` keeps Amiri for callers that do not pass a face; the follow-along default is DigitalKhatt. The marker font (`AyatMarker`) is untouched.
 
 ## Phase 2: Atom, Settings control, locales
 
@@ -104,7 +104,7 @@ const SCRIPTURE_METRICS = {
 - [ ] The fit measurement stays font-agnostic; only the max/min and line-height change.
 - [ ] Keep the marker at `1.6em` and re-check its spacing with both faces.
 
-## Phase 4: Advance the current word by one second
+## Phase 4: Advance the current word by half a second
 
 The code name is **anticipation**, not L-cut. The visual leads the audio, which is the mirror of an L-cut; “anticipation” is unambiguous.
 
@@ -116,7 +116,7 @@ The code name is **anticipation**, not L-cut. The visual leads the audio, which 
 
 **Interfaces:**
 
-- `WORD_ANTICIPATION_MS` becomes `1000`.
+- `WORD_ANTICIPATION_MS` becomes `500`.
 - The panel computes one clock position and uses it for both lookups:
 
 ```ts
@@ -125,18 +125,18 @@ const ayah = ayahAt(data.timings, positionMs) ?? 1;
 const providerWord = wordAt(repairedAyah.words, positionMs);
 ```
 
-- [ ] Change the constant and update its comment to say why 1 s was chosen.
+- [ ] Change the constant and update its comment to say why 0.5 s was chosen.
 - [ ] Apply `positionMs` to `ayahAt` and `wordAt`; do not add the offset twice.
 - [ ] Keep the existing hold-on-silence rule: if `wordAt` returns null and the ayah has not changed, keep the last stored word.
 - [ ] Tests:
-  - A word starting 500 ms in the future is current when the clock is 500 ms before its start (with 1 s anticipation).
-  - A word that ended more than 1 s ago is no longer current.
+  - A word starting 500 ms in the future is current when the clock is 500 ms before its start (with 0.5 s anticipation).
+  - A word that ended more than 0.5 s ago is no longer current.
   - The ayah lookup and word lookup use the same `positionMs`, so the line and the highlight do not disagree at an ayah boundary.
-- [ ] If 1 s reads too far ahead on a phone, make the lead a preference (`0 / 0.5 / 1 s`) in a follow-up; do not silently lower it.
+- [ ] If the chosen lead reads too far ahead on a phone, keep the preference (`0 / 0.5 / 1 s`); do not silently lower it.
 
 ## Phase 5: Tests, visual pass, docs
 
-- [ ] Atom persistence test (storage key `scripture-font`, default `amiri`).
+- [ ] Atom persistence test (storage key `scripture-font`, default `digitalkhatt`).
 - [ ] Settings test: selecting DigitalKhatt writes the atom; the control reflects the stored value.
 - [ ] Panel test: the selected face becomes `data-scripture-font`, and the Amiri fallback is present.
 - [ ] Visual pass at 320 / 390 / 512 px, light and dark:
@@ -144,7 +144,7 @@ const providerWord = wordAt(repairedAyah.words, positionMs);
   - The marker medallion and the ahkam key stay centred.
   - The 11:41 / 12:11 marks fall back to Amiri without tofu.
 - [ ] Update `docs/follow-along/mushaf-lines.md` (font section) and `data-sources.md` (font SHA, variant, licence).
-- [ ] Add a short note to `docs/follow-along/decisions.md` (D24: two faces; D25: 1 s anticipation).
+- [ ] Add a short note to `docs/follow-along/decisions.md` (D24: two faces; D25: 0.5 s anticipation).
 
 ## Phase 6: Build and deploy
 
@@ -157,5 +157,5 @@ const providerWord = wordAt(repairedAyah.words, positionMs);
 
 - **DigitalKhatt licence/provenance:** the Madina Quranic file must be pinned with its OFL text and source. If the exact file cannot be cleared, use Amiri only and keep the picker hidden.
 - **Metrics:** DigitalKhatt’s baseline and x-height differ; a size that fits in Amiri may look smaller or taller. The per-font metrics map is the tuning point.
-- **Anticipation:** 1 s is a strong lead. It is what was asked, but it should be visually checked against the voice at 0.5 s and 1 s before shipping; a preference is the fallback if it feels early.
+- **Anticipation:** 0.5 s is the default; 1 s is available. Check both against the voice before calling the default final.
 - **Payload:** Amiri is already loaded; DigitalKhatt adds ~1.3 MB OTF. Convert to WOFF2 if the install weight matters.
