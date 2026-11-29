@@ -2,7 +2,7 @@
 
 import { useAtom } from 'jotai';
 import { useRouter } from 'next/navigation';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { MdArrowBack } from 'react-icons/md';
 import { FormattedMessage, useIntl } from 'react-intl';
 
@@ -94,17 +94,23 @@ export default function SettingsPage() {
   const [scriptureFont, setScriptureFont] = useAtom(scriptureFontAtom);
   const [wordAnticipation, setWordAnticipation] = useAtom(wordAnticipationAtom);
 
-  // The settings route is prerendered, so the persisted value can arrive after
-  // the first render. Re-read it once and let the atoms update the controls.
+  // The settings route is prerendered, so the atoms can be read before the
+  // persisted value is available. Keep the control state local and load it on
+  // mount; the atoms are still updated for the player.
+  const [fontChoice, setFontChoice] = useState<ScriptureFont>(scriptureFont);
+  const [leadChoice, setLeadChoice] =
+    useState<WordAnticipationMs>(wordAnticipation);
+  const [mounted, setMounted] = useState(false);
+
   useEffect(() => {
+    setMounted(true);
+
     const rawFont = localStorage.getItem('scripture-font');
     if (rawFont) {
       try {
         const stored: unknown = JSON.parse(rawFont);
-        if (
-          (stored === 'amiri' || stored === 'digitalkhatt') &&
-          stored !== scriptureFont
-        ) {
+        if (stored === 'amiri' || stored === 'digitalkhatt') {
+          setFontChoice(stored);
           setScriptureFont(stored);
         }
       } catch {
@@ -115,14 +121,22 @@ export default function SettingsPage() {
     const rawLead = localStorage.getItem('word-anticipation');
     if (rawLead !== null) {
       const stored = Number(rawLead);
-      if (
-        (stored === 0 || stored === 500 || stored === 1000) &&
-        stored !== wordAnticipation
-      ) {
+      if (stored === 0 || stored === 500 || stored === 1000) {
+        setLeadChoice(stored);
         setWordAnticipation(stored);
       }
     }
-  }, [scriptureFont, wordAnticipation, setScriptureFont, setWordAnticipation]);
+  }, [setScriptureFont, setWordAnticipation]);
+
+  const chooseFont = (value: ScriptureFont) => {
+    setFontChoice(value);
+    setScriptureFont(value);
+  };
+
+  const chooseLead = (value: WordAnticipationMs) => {
+    setLeadChoice(value);
+    setWordAnticipation(value);
+  };
 
   const toggleSource = (source: LinkSource) => {
     setEnabledSources((previous) => {
@@ -414,31 +428,38 @@ export default function SettingsPage() {
                     'The face used for the follow-along line. DigitalKhatt is the printed Madinah look; Amiri is the reference Naskh.',
                 })}
               </p>
-              <Segmented<ScriptureFont>
-                className="mt-3"
-                value={scriptureFont}
-                onChange={setScriptureFont}
-                label={formatMessage({
-                  id: 'settings.scriptureFont',
-                  defaultMessage: 'Mushaf font',
-                })}
-                options={[
-                  {
-                    value: 'digitalkhatt',
-                    label: formatMessage({
-                      id: 'settings.scriptureFontDigitalKhatt',
-                      defaultMessage: 'DigitalKhatt',
-                    }),
-                  },
-                  {
-                    value: 'amiri',
-                    label: formatMessage({
-                      id: 'settings.scriptureFontAmiri',
-                      defaultMessage: 'Amiri',
-                    }),
-                  },
-                ]}
-              />
+              {mounted ? (
+                <Segmented<ScriptureFont>
+                  className="mt-3"
+                  value={fontChoice}
+                  onChange={chooseFont}
+                  label={formatMessage({
+                    id: 'settings.scriptureFont',
+                    defaultMessage: 'Mushaf font',
+                  })}
+                  options={[
+                    {
+                      value: 'digitalkhatt',
+                      label: formatMessage({
+                        id: 'settings.scriptureFontDigitalKhatt',
+                        defaultMessage: 'DigitalKhatt',
+                      }),
+                    },
+                    {
+                      value: 'amiri',
+                      label: formatMessage({
+                        id: 'settings.scriptureFontAmiri',
+                        defaultMessage: 'Amiri',
+                      }),
+                    },
+                  ]}
+                />
+              ) : (
+                <div
+                  className="mt-3 h-11 rounded-control bg-surface-sunken"
+                  aria-hidden="true"
+                />
+              )}
             </div>
 
             <div className="p-4">
@@ -455,38 +476,45 @@ export default function SettingsPage() {
                     'Light each word before the reciter reaches it. One second is the default; zero follows the audio exactly.',
                 })}
               </p>
-              <Segmented<WordAnticipationMs>
-                className="mt-3"
-                value={wordAnticipation}
-                onChange={setWordAnticipation}
-                label={formatMessage({
-                  id: 'settings.wordAnticipation',
-                  defaultMessage: 'Word lead',
-                })}
-                options={[
-                  {
-                    value: 0,
-                    label: formatMessage({
-                      id: 'settings.wordAnticipationOff',
-                      defaultMessage: 'Off',
-                    }),
-                  },
-                  {
-                    value: 500,
-                    label: formatMessage({
-                      id: 'settings.wordAnticipationHalf',
-                      defaultMessage: '0.5 s',
-                    }),
-                  },
-                  {
-                    value: 1000,
-                    label: formatMessage({
-                      id: 'settings.wordAnticipationOne',
-                      defaultMessage: '1 s',
-                    }),
-                  },
-                ]}
-              />
+              {mounted ? (
+                <Segmented<WordAnticipationMs>
+                  className="mt-3"
+                  value={leadChoice}
+                  onChange={chooseLead}
+                  label={formatMessage({
+                    id: 'settings.wordAnticipation',
+                    defaultMessage: 'Word lead',
+                  })}
+                  options={[
+                    {
+                      value: 0,
+                      label: formatMessage({
+                        id: 'settings.wordAnticipationOff',
+                        defaultMessage: 'Off',
+                      }),
+                    },
+                    {
+                      value: 500,
+                      label: formatMessage({
+                        id: 'settings.wordAnticipationHalf',
+                        defaultMessage: '0.5 s',
+                      }),
+                    },
+                    {
+                      value: 1000,
+                      label: formatMessage({
+                        id: 'settings.wordAnticipationOne',
+                        defaultMessage: '1 s',
+                      }),
+                    },
+                  ]}
+                />
+              ) : (
+                <div
+                  className="mt-3 h-11 rounded-control bg-surface-sunken"
+                  aria-hidden="true"
+                />
+              )}
             </div>
           </Group>
 
