@@ -2,6 +2,7 @@
 
 import { useAtom } from 'jotai';
 import { useRouter } from 'next/navigation';
+import { useEffect } from 'react';
 import { MdArrowBack } from 'react-icons/md';
 import { FormattedMessage, useIntl } from 'react-intl';
 
@@ -90,6 +91,36 @@ export default function SettingsPage() {
   const [ahkamTags, setAhkamTags] = useAtom(ahkamTagsAtom);
   const [scriptureFont, setScriptureFont] = useAtom(scriptureFontAtom);
   const [wordAnticipation, setWordAnticipation] = useAtom(wordAnticipationAtom);
+
+  // The settings route is prerendered, so the persisted value can arrive after
+  // the first render. Re-read it once and let the atoms update the controls.
+  useEffect(() => {
+    const rawFont = localStorage.getItem('scripture-font');
+    if (rawFont) {
+      try {
+        const stored: unknown = JSON.parse(rawFont);
+        if (
+          (stored === 'amiri' || stored === 'digitalkhatt') &&
+          stored !== scriptureFont
+        ) {
+          setScriptureFont(stored);
+        }
+      } catch {
+        // Ignore corrupt storage; the atom's own guard does the same.
+      }
+    }
+
+    const rawLead = localStorage.getItem('word-anticipation');
+    if (rawLead !== null) {
+      const stored = Number(rawLead);
+      if (
+        (stored === 0 || stored === 500 || stored === 1000) &&
+        stored !== wordAnticipation
+      ) {
+        setWordAnticipation(stored);
+      }
+    }
+  }, [scriptureFont, wordAnticipation, setScriptureFont, setWordAnticipation]);
 
   const toggleSource = (source: LinkSource) => {
     setEnabledSources((previous) => {
