@@ -2,6 +2,35 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.2.0] - 2026-11-29
+
+### Added
+
+- follow-along renders the printed Madinah mushaf line that contains the
+  recited word (15-line page layout from the Quran Foundation content API),
+  with per-surah line data, basmala and 37:130 alignment, and inline ayah
+  markers
+- Ayat Quran 2 marker face replaces the Quranpedia SVG
+- Settings → Follow-along → Mushaf font: DigitalKhatt Madina (default) or Amiri,
+  persisted across reloads
+- Settings → Follow-along → Word lead: Off (default), 0.5 s or 1 s, persisted
+
+### Changed
+
+- `QuranLine` measures real word widths, never wraps a printed line, centres
+  short lines, and shrinks long lines to the panel
+- short printed lines no longer justify or stretch; marker side spacing is
+  tighter and the ahkam key centres when it wraps
+
+### Fixed
+
+- long printed lines no longer split into two rows on narrow screens
+- ayah markers stay visible in dark mode and on mobile
+- malformed line data falls back to the ayah line instead of blanking the panel
+- the Settings controls reflect the persisted font and lead after reload
+
+- version locked at 2.2.0 (`package.json`, `NEXT_PUBLIC_APP_VERSION`, lockfile)
+
 ## [2.1.2] - 2026-11-28
 
 ### Fixed
