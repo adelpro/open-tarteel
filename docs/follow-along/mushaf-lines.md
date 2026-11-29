@@ -105,6 +105,25 @@ Markers are drawn with the **Ayat Quran 2** freeware face
 rendered text is `﴾{number}﴾`; there is no SVG marker. Font by elharrak,
 distributed on FontSpace as freeware.
 
+## Fonts and word lead
+
+The follow-along line has two faces:
+
+- **DigitalKhatt Madina** — default. The printed-Madinah look; `public/fonts/digitalkhatt-madina.otf`, OFL 1.1.
+- **Amiri** — the reference Naskh and the fallback.
+
+Settings → Follow-along → **Mushaf font** switches between them. The choice is
+persisted as `scripture-font`; it survives reloads. The marker face is separate
+and does not change.
+
+DigitalKhatt lacks `U+06EA` (11:41) and `U+06EB` (12:11), so Amiri is kept in the
+stack for those two marks.
+
+Settings → Follow-along → **Word lead** controls how far the highlight runs
+ahead of the reciter: off, 0.5 s, or 1 s (default). The setting is persisted as
+`word-anticipation`. The lead is applied to the same clock position used for
+both the ayah and the word, so the printed line and the highlight move together.
+
 ## Code
 
 - `src/services/mushaf-lines/index.ts`: `loadSurahLines`, `indexLines`,

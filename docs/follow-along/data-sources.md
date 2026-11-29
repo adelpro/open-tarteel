@@ -127,6 +127,21 @@ commercial-use terms with the designer before relying on this face outside the
 current app; replacing it with an OFL face is the fallback if that confirmation
 is not available.
 
+## 8. Scripture face: DigitalKhatt Madina
+
+| Field   | Value                                                                  |
+| ------- | ---------------------------------------------------------------------- |
+| File    | `public/fonts/digitalkhatt-madina.otf` (1.3 MB)                        |
+| Family  | DigitalKhatt Madina Quranic                                            |
+| Source  | the `digitalkhatt.otf` shipped by `open-quran-view`                    |
+| SHA-256 | `1df4fbe15aeba013a7ce7fcc89cddba1e5ba3798e451dca7aec7bdd53b442aae`     |
+| Licence | SIL Open Font License 1.1; text in `public/fonts/OFL-DigitalKhatt.txt` |
+
+This is the optional printed-Madinah face. Amiri remains the fallback and
+covers the two marks DigitalKhatt lacks (`U+06EA` at 11:41, `U+06EB` at 12:11).
+Use the **Madina Quranic** variant: the upstream `madina.woff2` is the newer
+"New Madina" design, and `alshamiyafont` is the 1978 "Old Madina" edition.
+
 ## Provider logos (About page)
 
 The four marks in `public/images/providers/` are local typographic wordmarks
@@ -146,6 +161,7 @@ so the credits section works offline.
 - quran-tajweed @ `6689c33`: CC BY 4.0.
 - Printed line layout: Quran Foundation content API, line membership only.
 - Ayah marker face: Ayat Quran 2 by elharrak, FontSpace freeware listing.
+- Scripture face: DigitalKhatt Madina Quranic, SIL OFL 1.1.
 - English: _The Noble Qur'an_, Al-Hilali & Khan (Darussalam), via QuranEnc -
   CC BY-ND, unmodified.
 - Quran.com / Quran Foundation and MP3Quran: provider terms.

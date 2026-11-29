@@ -23,6 +23,8 @@ Numbered so later discussions can cite them. Each is a call, not a preference.
 | D21 | The mode is the line; the spectrum is never hidden                       | Pitch drawn on the voice read as judging it; the line is the claim |
 | D22 | The line preference is stored (`follow-along-line`), default on          | A reading preference must survive reloads; off hides the mode      |
 | D23 | Render the printed Madinah line, not the active ayah                     | The printed line is the unit a reader sees; the ayah is not        |
+| D24 | Two scripture faces: DigitalKhatt default, Amiri fallback                | Printed look by default, reference Naskh and missing-mark fallback |
+| D25 | Word highlight leads by 1 s by default, configurable in Settings         | The reader sees the word before hearing it; 1 s is the ask         |
 
 D20 still applies after D21: nothing in the mode displays durations, harakat
 counts, or a verdict. The pitch contour and the ahkam rail are deleted, not
@@ -34,3 +36,9 @@ joined to Tanzil by `(ayah, word ordinal)`, with the basmala offset and the
 face from `open-quran-view`, not the Quranpedia SVG. Missing layout data or a
 timing coverage below 85% falls back to the ayah line. Data and counts:
 [mushaf-lines.md](mushaf-lines.md).
+
+D24 details: `scriptureFontAtom` (`scripture-font`) defaults to DigitalKhatt
+Madina Quranic and offers Amiri. Amiri stays in the font stack for the two marks
+DigitalKhatt lacks. D25 details: `wordAnticipationAtom` (`word-anticipation`)
+defaults to 1000 ms and offers 0 / 500 / 1000; the panel applies it to both the
+ayah and the word lookup.
