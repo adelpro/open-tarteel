@@ -104,6 +104,84 @@ describe('reciterListPinnedAtom', () => {
   });
 });
 
+describe('scriptureFontAtom', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    vi.resetModules();
+  });
+
+  it('defaults to DigitalKhatt', async () => {
+    const { scriptureFontAtom } = await import('./atom');
+
+    expect(createStore().get(scriptureFontAtom)).toBe('digitalkhatt');
+  });
+
+  it('hydrates the stored face on the first read', async () => {
+    localStorage.setItem('scripture-font', JSON.stringify('amiri'));
+    const { scriptureFontAtom } = await import('./atom');
+    const store = createStore();
+    const unsubscribe = store.sub(scriptureFontAtom, () => {});
+
+    expect(store.get(scriptureFontAtom)).toBe('amiri');
+    unsubscribe();
+  });
+
+  it('writes the chosen face to storage', async () => {
+    const { scriptureFontAtom } = await import('./atom');
+    const store = createStore();
+    const unsubscribe = store.sub(scriptureFontAtom, () => {});
+
+    store.set(scriptureFontAtom, 'amiri');
+
+    expect(localStorage.getItem('scripture-font')).toBe('"amiri"');
+    unsubscribe();
+  });
+
+  it('ignores a stored value that is not a known face', async () => {
+    localStorage.setItem('scripture-font', JSON.stringify('comic'));
+    const { scriptureFontAtom } = await import('./atom');
+    const store = createStore();
+    const unsubscribe = store.sub(scriptureFontAtom, () => {});
+
+    expect(store.get(scriptureFontAtom)).toBe('digitalkhatt');
+    unsubscribe();
+  });
+});
+
+describe('wordAnticipationAtom', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    vi.resetModules();
+  });
+
+  it('defaults to one second', async () => {
+    const { wordAnticipationAtom } = await import('./atom');
+
+    expect(createStore().get(wordAnticipationAtom)).toBe(1000);
+  });
+
+  it('persists a chosen lead', async () => {
+    const { wordAnticipationAtom } = await import('./atom');
+    const store = createStore();
+    const unsubscribe = store.sub(wordAnticipationAtom, () => {});
+
+    store.set(wordAnticipationAtom, 500);
+
+    expect(localStorage.getItem('word-anticipation')).toBe('500');
+    unsubscribe();
+  });
+
+  it('falls back to one second for an unknown lead', async () => {
+    localStorage.setItem('word-anticipation', '250');
+    const { wordAnticipationAtom } = await import('./atom');
+    const store = createStore();
+    const unsubscribe = store.sub(wordAnticipationAtom, () => {});
+
+    expect(store.get(wordAnticipationAtom)).toBe(1000);
+    unsubscribe();
+  });
+});
+
 describe('enabledSourcesAtom', () => {
   beforeEach(() => {
     localStorage.clear();

@@ -12,13 +12,19 @@ import ThemePicker from '@/components/theme-picker';
 import Row from '@/components/ui/row';
 import Segmented from '@/components/ui/segmented';
 import Switch from '@/components/ui/switch';
+import type {
+  ScriptureFont,
+  WordAnticipationMs,
+} from '@/constants/scripture-font';
 import useDirection from '@/hooks/use-direction';
 import { useLocalePath } from '@/hooks/use-locale-path';
 import {
   ahkamTagsAtom,
   enabledSourcesAtom,
+  scriptureFontAtom,
   spectrumEnabledAtom,
   visualizerModelAtom,
+  wordAnticipationAtom,
 } from '@/jotai/atom';
 import { type OfflineMode, offlineModeAtom } from '@/jotai/offline-mode';
 import { isMp3QuranV4Enabled } from '@/services/reciters/flags';
@@ -82,6 +88,8 @@ export default function SettingsPage() {
   const [visualizerModel, setVisualizerModel] = useAtom(visualizerModelAtom);
   const [spectrumEnabled, setSpectrumEnabled] = useAtom(spectrumEnabledAtom);
   const [ahkamTags, setAhkamTags] = useAtom(ahkamTagsAtom);
+  const [scriptureFont, setScriptureFont] = useAtom(scriptureFontAtom);
+  const [wordAnticipation, setWordAnticipation] = useAtom(wordAnticipationAtom);
 
   const toggleSource = (source: LinkSource) => {
     setEnabledSources((previous) => {
@@ -358,6 +366,95 @@ export default function SettingsPage() {
                 })}
               />
             </Row>
+
+            <div className="p-4">
+              <p className="text-[15px] font-bold text-ink">
+                {formatMessage({
+                  id: 'settings.scriptureFont',
+                  defaultMessage: 'Mushaf font',
+                })}
+              </p>
+              <p className="mt-0.5 text-[13px] leading-5 text-ink-muted">
+                {formatMessage({
+                  id: 'settings.scriptureFontDescription',
+                  defaultMessage:
+                    'The face used for the follow-along line. DigitalKhatt is the printed Madinah look; Amiri is the reference Naskh.',
+                })}
+              </p>
+              <Segmented<ScriptureFont>
+                className="mt-3"
+                value={scriptureFont}
+                onChange={setScriptureFont}
+                label={formatMessage({
+                  id: 'settings.scriptureFont',
+                  defaultMessage: 'Mushaf font',
+                })}
+                options={[
+                  {
+                    value: 'digitalkhatt',
+                    label: formatMessage({
+                      id: 'settings.scriptureFontDigitalKhatt',
+                      defaultMessage: 'DigitalKhatt',
+                    }),
+                  },
+                  {
+                    value: 'amiri',
+                    label: formatMessage({
+                      id: 'settings.scriptureFontAmiri',
+                      defaultMessage: 'Amiri',
+                    }),
+                  },
+                ]}
+              />
+            </div>
+
+            <div className="p-4">
+              <p className="text-[15px] font-bold text-ink">
+                {formatMessage({
+                  id: 'settings.wordAnticipation',
+                  defaultMessage: 'Word lead',
+                })}
+              </p>
+              <p className="mt-0.5 text-[13px] leading-5 text-ink-muted">
+                {formatMessage({
+                  id: 'settings.wordAnticipationDescription',
+                  defaultMessage:
+                    'Light each word before the reciter reaches it. One second is the default; zero follows the audio exactly.',
+                })}
+              </p>
+              <Segmented<WordAnticipationMs>
+                className="mt-3"
+                value={wordAnticipation}
+                onChange={setWordAnticipation}
+                label={formatMessage({
+                  id: 'settings.wordAnticipation',
+                  defaultMessage: 'Word lead',
+                })}
+                options={[
+                  {
+                    value: 0,
+                    label: formatMessage({
+                      id: 'settings.wordAnticipationOff',
+                      defaultMessage: 'Off',
+                    }),
+                  },
+                  {
+                    value: 500,
+                    label: formatMessage({
+                      id: 'settings.wordAnticipationHalf',
+                      defaultMessage: '0.5 s',
+                    }),
+                  },
+                  {
+                    value: 1000,
+                    label: formatMessage({
+                      id: 'settings.wordAnticipationOne',
+                      defaultMessage: '1 s',
+                    }),
+                  },
+                ]}
+              />
+            </div>
           </Group>
 
           <Group

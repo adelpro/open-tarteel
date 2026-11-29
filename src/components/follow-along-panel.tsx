@@ -6,12 +6,16 @@ import { useIntl } from 'react-intl';
 
 import { AhkamRuleKey } from '@/components/ahkam-rule-key';
 import { QuranLine, type QuranLineWord } from '@/components/quran-line';
-import { ahkamTagsAtom } from '@/jotai/atom';
+import { SCRIPTURE_FONT_METRICS } from '@/constants/scripture-font';
+import {
+  ahkamTagsAtom,
+  scriptureFontAtom,
+  wordAnticipationAtom,
+} from '@/jotai/atom';
 import {
   ayahAt,
   buildLineStates,
   providerWordToStored,
-  WORD_ANTICIPATION_MS,
   wordAt,
 } from '@/services/follow-along';
 import {
@@ -59,6 +63,9 @@ export function FollowAlongPanel({
 }: FollowAlongPanelProps) {
   const { formatMessage, locale } = useIntl();
   const showAhkam = useAtomValue(ahkamTagsAtom);
+  const scriptureFont = useAtomValue(scriptureFontAtom);
+  const wordAnticipation = useAtomValue(wordAnticipationAtom);
+  const metrics = SCRIPTURE_FONT_METRICS[scriptureFont];
   const [status, setStatus] = useState<Status>('loading');
   const [data, setData] = useState<{
     surah: SurahData;
@@ -134,7 +141,8 @@ export function FollowAlongPanel({
       frame = requestAnimationFrame(tick);
 
       const timeMs = audio.currentTime * 1000;
-      const ayah = ayahAt(data.timings, timeMs) ?? 1;
+      const positionMs = timeMs + wordAnticipation;
+      const ayah = ayahAt(data.timings, positionMs) ?? 1;
       const ayahData = data.surah.ayahs[ayah - 1];
       if (!ayahData) return;
 
@@ -142,7 +150,7 @@ export function FollowAlongPanel({
       const fallback = repairedAyah?.fallback ?? true;
       const providerWord =
         repairedAyah && !fallback
-          ? wordAt(repairedAyah.words, timeMs + WORD_ANTICIPATION_MS)
+          ? wordAt(repairedAyah.words, positionMs)
           : null;
       const stored =
         providerWord == null
@@ -170,7 +178,7 @@ export function FollowAlongPanel({
 
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [audio, data, repaired, source, surah]);
+  }, [audio, data, repaired, source, surah, wordAnticipation]);
 
   const lineIndex = useMemo(
     () => (data?.lines ? indexLines(data.lines) : null),
@@ -267,9 +275,10 @@ export function FollowAlongPanel({
         <>
           <QuranLine
             words={line}
-            maxFontSize={20}
-            minFontSize={printedLine ? 10 : 16}
+            maxFontSize={metrics.maxFontSize}
+            minFontSize={printedLine ? metrics.minFontSize : 16}
             singleLine={printedLine != null}
+            scriptureFont={scriptureFont}
             ariaLabel={ariaLabel}
           />
           {showAhkam ? (

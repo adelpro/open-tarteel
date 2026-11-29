@@ -5,14 +5,11 @@ import type { WordInterval } from '@/services/timings/word-timings';
 import { LinkSource } from '@/types';
 
 /**
- * How far ahead of its own start a word lights up.
- *
- * This used to be 300 ms so the word was already lit when the reciter reached
- * it, but reading the line against the audio it looks like the text runs ahead
- * of the voice. Zero keeps the word on its own start; raise it only if a
- * provider's timings are consistently late.
+ * Default lead before a word's own start. The user can change it in Settings
+ * (off, 0.5 s, 1 s); 1 s is the default because the printed line reads ahead of
+ * the voice. The panel reads the persisted setting, not this constant.
  */
-export const WORD_ANTICIPATION_MS = 0;
+export const WORD_ANTICIPATION_MS = 1000;
 
 /** What a word is doing at this instant. */
 export type WordState = 'spoken' | 'current' | 'upcoming';

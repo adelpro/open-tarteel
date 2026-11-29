@@ -75,6 +75,15 @@ describe('QuranLine', () => {
     expect(line).toHaveAttribute('data-single-line', 'true');
   });
 
+  it('marks the selected scripture face', () => {
+    const { container } = render(
+      <QuranLine words={words} scriptureFont="digitalkhatt" />
+    );
+    const line = container.querySelector('[lang="ar"]') as HTMLElement;
+
+    expect(line).toHaveAttribute('data-scripture-font', 'digitalkhatt');
+  });
+
   it('renders every word and marks the current one', () => {
     const { container } = render(<QuranLine words={words} ariaLabel="سورة" />);
 

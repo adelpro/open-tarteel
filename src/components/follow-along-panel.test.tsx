@@ -118,6 +118,7 @@ describe('FollowAlongPanel', () => {
     renderPanel();
 
     const line = await screen.findByLabelText('Line 3');
+    expect(line).toHaveAttribute('data-scripture-font', 'digitalkhatt');
     expect(line.textContent).toContain('الٓمٓ');
     expect(line.textContent).not.toContain('بسم');
     expect(line.textContent).toContain('﴾1﴿');

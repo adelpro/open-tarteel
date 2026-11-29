@@ -4,14 +4,14 @@ import React, { ReactNode } from 'react';
 
 import { cn } from '@/utils';
 
-type Option<T extends string> = {
+type Option<T extends string | number> = {
   value: T;
   label: ReactNode;
   icon?: ReactNode;
   disabled?: boolean;
 };
 
-type Props<T extends string> = {
+type Props<T extends string | number> = {
   value: T;
   onChange: (value: T) => void;
   options: Option<T>[];
@@ -20,7 +20,7 @@ type Props<T extends string> = {
 };
 
 /** Segmented control: 2–3 mutually exclusive choices with a 44px row. */
-export default function Segmented<T extends string>({
+export default function Segmented<T extends string | number>({
   value,
   onChange,
   options,

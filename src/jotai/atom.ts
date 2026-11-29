@@ -1,5 +1,9 @@
 import { atom } from 'jotai';
 
+import type {
+  ScriptureFont,
+  WordAnticipationMs,
+} from '@/constants/scripture-font';
 import { LinkSource, Reciter, Riwaya } from '@/types';
 
 import { createAtomWithStorage } from './create-atom-with-storage';
@@ -167,6 +171,31 @@ export const followAlongLineAtom = createAtomWithStorage<boolean>(
   'follow-along-line',
   true,
   { getOnInit: true }
+);
+
+/** The face used for the follow-along line. Persisted reading preference. */
+export const scriptureFontAtom = createAtomWithStorage<ScriptureFont>(
+  'scripture-font',
+  'digitalkhatt',
+  {
+    getOnInit: true,
+    validate: (value): value is ScriptureFont =>
+      value === 'amiri' || value === 'digitalkhatt',
+  }
+);
+
+/**
+ * How far the highlight leads the reciter. 1 s is the default; the setting
+ * offers off, 0.5 s and 1 s. Persisted like the other reading preferences.
+ */
+export const wordAnticipationAtom = createAtomWithStorage<WordAnticipationMs>(
+  'word-anticipation',
+  1000,
+  {
+    getOnInit: true,
+    validate: (value): value is WordAnticipationMs =>
+      value === 0 || value === 500 || value === 1000,
+  }
 );
 
 /** Set while the follow-along mode is open, so the spectrum can stand aside. */

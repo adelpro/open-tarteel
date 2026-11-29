@@ -4,6 +4,12 @@
   font-display: swap;
 }
 
+@font-face {
+  font-family: 'DigitalKhatt Madina';
+  src: url('/fonts/digitalkhatt-madina.otf') format('opentype');
+  font-display: swap;
+}
+
 .line {
   display: flex;
   flex-wrap: wrap;
@@ -25,6 +31,13 @@
 
 .line[data-single-line='true'] {
   flex-wrap: nowrap;
+}
+
+.line[data-scripture-font='digitalkhatt'] {
+  font-family:
+    'DigitalKhatt Madina', var(--font-amiri), 'Scheherazade New',
+    'Noto Naskh Arabic', serif;
+  line-height: 1.8;
 }
 
 .word {

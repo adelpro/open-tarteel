@@ -2,6 +2,7 @@
 
 import { useLayoutEffect, useRef } from 'react';
 
+import type { ScriptureFont } from '@/constants/scripture-font';
 import type { WordState } from '@/services/follow-along';
 import {
   isAhkamGroup,
@@ -32,6 +33,8 @@ export interface QuranLineProps {
   minFontSize?: number;
   /** Never wrap; the caller is rendering one printed line. */
   singleLine?: boolean;
+  /** Scripture face; Amiri by default for other callers. */
+  scriptureFont?: ScriptureFont;
   className?: string;
   ariaLabel?: string;
 }
@@ -93,6 +96,7 @@ export function QuranLine({
   maxFontSize = 21,
   minFontSize = 14,
   singleLine = false,
+  scriptureFont = 'amiri',
   className,
   ariaLabel,
 }: QuranLineProps) {
@@ -147,6 +151,7 @@ export function QuranLine({
       dir="rtl"
       lang="ar"
       data-single-line={singleLine ? 'true' : undefined}
+      data-scripture-font={scriptureFont}
       className={cn(styles.line, className)}
       aria-label={ariaLabel}
     >
