@@ -10,6 +10,7 @@ import {
   measureContentWidth,
   QuranLine,
   type QuranLineWord,
+  shouldJustify,
 } from './quran-line';
 
 const words: QuranLineWord[] = [
@@ -39,6 +40,18 @@ describe('fitFontSize', () => {
 
   it('survives an unmeasured element', () => {
     expect(fitFontSize(0, 0, 21, 14)).toBe(21);
+  });
+});
+
+describe('shouldJustify', () => {
+  it('justifies a line that fills most of the measure', () => {
+    expect(shouldJustify(300, 21, 21, 400)).toBe(true);
+    expect(shouldJustify(600, 14, 21, 400)).toBe(true);
+  });
+
+  it('leaves a short line centered', () => {
+    expect(shouldJustify(100, 21, 21, 400)).toBe(false);
+    expect(shouldJustify(300, 10, 21, 400)).toBe(false);
   });
 });
 
@@ -76,6 +89,9 @@ describe('QuranLine', () => {
   });
 
   it('marks a justified line', () => {
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(100);
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(400);
+
     const { container } = render(<QuranLine words={words} justify />);
     const line = container.querySelector('[lang="ar"]') as HTMLElement;
 

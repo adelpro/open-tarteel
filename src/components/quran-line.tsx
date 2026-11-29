@@ -1,6 +1,6 @@
 'use client';
 
-import { useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 
 import type { WordState } from '@/services/follow-along';
 import {
@@ -69,6 +69,23 @@ export function measureContentPadding(element: HTMLElement): number {
 }
 
 /**
+ * A short printed line should stay centered; stretching four words across the
+ * panel reads like separate columns. Justify only when the natural line fills
+ * most of the measure.
+ */
+export function shouldJustify(
+  contentWidth: number,
+  chosenSize: number,
+  maxFontSize: number,
+  availableWidth: number
+): boolean {
+  if (contentWidth <= 0 || chosenSize <= 0 || maxFontSize <= 0) return false;
+  if (availableWidth <= 0) return false;
+  const chosenWidth = (contentWidth * chosenSize) / maxFontSize;
+  return chosenWidth / availableWidth >= 0.55;
+}
+
+/**
  * One measure, one scale. Measuring at the maximum size and shrinking once by
  * the ratio is two reflows, not the 15 to 30 of a stepping loop, and the line
  * animates every time it changes.
@@ -100,6 +117,7 @@ export function QuranLine({
   ariaLabel,
 }: QuranLineProps) {
   const ref = useRef<HTMLDivElement>(null);
+  const [justified, setJustified] = useState(false);
 
   useLayoutEffect(() => {
     const element = ref.current;
@@ -109,13 +127,17 @@ export function QuranLine({
       element.style.fontSize = `${maxFontSize}px`;
       const padding = measureContentPadding(element);
       const available = element.clientWidth - padding - 2;
+      const content = measureContentWidth(element);
       const size = fitFontSize(
-        measureContentWidth(element),
+        content,
         Math.max(0, available),
         maxFontSize,
         minFontSize
       );
       element.style.fontSize = `${size}px`;
+      setJustified(
+        justify && shouldJustify(content, size, maxFontSize, available)
+      );
     };
 
     apply();
@@ -141,14 +163,14 @@ export function QuranLine({
       cancelled = true;
       observer.disconnect();
     };
-  }, [words, maxFontSize, minFontSize]);
+  }, [words, maxFontSize, minFontSize, justify]);
 
   return (
     <div
       ref={ref}
       dir="rtl"
       lang="ar"
-      data-justify={justify ? 'true' : undefined}
+      data-justify={justified ? 'true' : undefined}
       data-single-line={singleLine ? 'true' : undefined}
       className={cn(styles.line, className)}
       aria-label={ariaLabel}
