@@ -143,7 +143,7 @@ export function QuranLine({
       cancelled = true;
       observer.disconnect();
     };
-  }, [words, maxFontSize, minFontSize]);
+  }, [words, maxFontSize, minFontSize, scriptureFont]);
 
   return (
     <div
