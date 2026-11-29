@@ -23,10 +23,6 @@
   white-space: normal;
 }
 
-.line[data-justify='true'] {
-  justify-content: space-between;
-}
-
 .line[data-single-line='true'] {
   flex-wrap: nowrap;
 }

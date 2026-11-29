@@ -208,7 +208,7 @@ This is the same join the timing pipeline already relies on: provider word
 number -> `+ basmala` -> stored index. Line mode adds no new alignment
 assumption; it reads the same ordinal the highlight already uses.
 
-### Width and justification
+### Width and centering
 
 The panel sits inside the player column, whose design-system width is
 `max-w-lg` (512 px). On mobile it is full width minus the panel's 12 px gutters;
@@ -216,19 +216,14 @@ on desktop it is capped at 512 px and centered by that column. No new desktop
 breakpoint is needed; the fit measurement reads the container's `clientWidth`,
 so it adapts to both.
 
-To make a line reach both margins like a printed line, line mode adds a
-justification option to `QuranLine`:
+Every printed line keeps its natural width and stays centered:
 
-- `justify-content: space-between` in RTL, so the first word starts at the right
-  margin and the last ends at the left margin.
-- Lines that are much shorter than the container (fewer than 5 words, or natural
-  width below ~55% of the available width) stay centered, so a two-word line at
-  the end of a surah does not get absurd gaps. The threshold is tuned on a
-  screenshot.
-- Font size stays per-line as today: lines that fit render at 20 px and are
-  spread by spacing; only lines whose natural width exceeds the container shrink.
-- The toggle is a prop (`justify`), so the ayah fallback and other uses keep the
-  current centered layout.
+- A line with four words stays four words wide, centered under the line above.
+  Page 1 and the short closing lines of page 2 are the reference.
+- A line whose natural width exceeds the container shrinks until it fits; it
+  never wraps and is never stretched.
+- No `space-between`, no justification, no gap inflation. The ayah fallback
+  keeps the same centered layout.
 
 ### Service
 

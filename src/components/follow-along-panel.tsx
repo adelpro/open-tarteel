@@ -230,10 +230,6 @@ export function FollowAlongPanel({
     [line]
   );
 
-  const justify =
-    printedLine != null &&
-    printedLine.words.filter((word) => word.markerNumber == null).length >= 5;
-
   const ariaLabel = printedLine
     ? formatMessage(
         { id: 'followAlong.line', defaultMessage: 'Line {line}' },
@@ -274,7 +270,6 @@ export function FollowAlongPanel({
             maxFontSize={20}
             minFontSize={printedLine ? 10 : 16}
             singleLine={printedLine != null}
-            justify={justify}
             ariaLabel={ariaLabel}
           />
           {showAhkam ? (

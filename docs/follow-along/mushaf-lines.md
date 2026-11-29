@@ -114,9 +114,9 @@ distributed on FontSpace as freeware.
   when the layout is missing or timing coverage drops below 85%.
 - `src/components/quran-line.tsx`: unchanged state styling; measures the sum of
   word widths, gaps and padding (not `scrollWidth`, which under-reports on a
-  justified RTL flex row), never wraps a printed line, and justifies a line to
-  both margins only when it fills at least 55% of the measure. Short lines,
-  including the last line of a page, stay centered.
+  justified RTL flex row), never wraps a printed line, and centers every line at
+  its natural width. A short line stays centered; a long line shrinks until it
+  fits. No word stretching or justification.
 
 ## Commands
 

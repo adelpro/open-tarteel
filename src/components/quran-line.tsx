@@ -1,6 +1,6 @@
 'use client';
 
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 
 import type { WordState } from '@/services/follow-along';
 import {
@@ -30,8 +30,6 @@ export interface QuranLineProps {
   words: QuranLineWord[];
   maxFontSize?: number;
   minFontSize?: number;
-  /** Spread the words to both margins when the line fits. */
-  justify?: boolean;
   /** Never wrap; the caller is rendering one printed line. */
   singleLine?: boolean;
   className?: string;
@@ -69,23 +67,6 @@ export function measureContentPadding(element: HTMLElement): number {
 }
 
 /**
- * A short printed line should stay centered; stretching four words across the
- * panel reads like separate columns. Justify only when the natural line fills
- * most of the measure.
- */
-export function shouldJustify(
-  contentWidth: number,
-  chosenSize: number,
-  maxFontSize: number,
-  availableWidth: number
-): boolean {
-  if (contentWidth <= 0 || chosenSize <= 0 || maxFontSize <= 0) return false;
-  if (availableWidth <= 0) return false;
-  const chosenWidth = (contentWidth * chosenSize) / maxFontSize;
-  return chosenWidth / availableWidth >= 0.55;
-}
-
-/**
  * One measure, one scale. Measuring at the maximum size and shrinking once by
  * the ratio is two reflows, not the 15 to 30 of a stepping loop, and the line
  * animates every time it changes.
@@ -111,13 +92,11 @@ export function QuranLine({
   words,
   maxFontSize = 21,
   minFontSize = 14,
-  justify = false,
   singleLine = false,
   className,
   ariaLabel,
 }: QuranLineProps) {
   const ref = useRef<HTMLDivElement>(null);
-  const [justified, setJustified] = useState(false);
 
   useLayoutEffect(() => {
     const element = ref.current;
@@ -135,9 +114,6 @@ export function QuranLine({
         minFontSize
       );
       element.style.fontSize = `${size}px`;
-      setJustified(
-        justify && shouldJustify(content, size, maxFontSize, available)
-      );
     };
 
     apply();
@@ -163,14 +139,13 @@ export function QuranLine({
       cancelled = true;
       observer.disconnect();
     };
-  }, [words, maxFontSize, minFontSize, justify]);
+  }, [words, maxFontSize, minFontSize]);
 
   return (
     <div
       ref={ref}
       dir="rtl"
       lang="ar"
-      data-justify={justified ? 'true' : undefined}
       data-single-line={singleLine ? 'true' : undefined}
       className={cn(styles.line, className)}
       aria-label={ariaLabel}
