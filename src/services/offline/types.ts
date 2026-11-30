@@ -37,6 +37,7 @@ export type OfflineDownloadRecord = {
   reciterName?: string;
   moshafName?: string;
   surahId?: string;
+  hasTimings?: boolean;
   bytes: number;
   downloadedAt: number;
   backend?: 'cache' | 'cos';

@@ -16,7 +16,11 @@ Offline audio is stored as `Response` objects in the browser Cache API under
 (`src/hooks/use-offline-download.ts`, `src/services/offline/database.ts`). A
 native watch app cannot read those browser-managed files directly. The feature
 needs an explicit transfer path that stages a selected cached track in the
-phone's native app sandbox before sending it to the watch.
+phone's native app sandbox before sending it to the watch. Browser storage is
+also isolated by app: a native WebView cannot see downloads made by Chrome or
+Safari. The first native host therefore reads downloads made in its own PWA
+WebView; imports from a separate browser install need a future file-picker or
+export flow.
 
 The existing `useMediaSession` hook publishes the current reciter and surah as
 system now-playing metadata and handles play, pause, previous, and next media
@@ -67,6 +71,8 @@ media APIs:
 - Both hosts obtain reciter metadata and playlists from `/api/reciters` and
   `/api/reciters/{id}/{moshafId}`. The native bridge stages only tracks the
   user chooses for watch transfer. Phone originals remain in the PWA cache.
+  The bridge lifecycle and bounded chunk format are specified in
+  `native-download-bridge-v1.md`.
 - The watch lists successfully transferred tracks, checks available storage,
   shows transfer progress and failures, and plays its local copy with the
   platform media session. The phone remains authoritative only for a remote
@@ -125,9 +131,9 @@ reuse the existing timing endpoints reliably.
 
 1. Review the updated watch flow artifact at `flow.html` and settle the library,
    transfer, playback, and output-selection behavior.
-2. Define the native bridge for enumerating browser-cached tracks and staging a
-   user-selected file. Confirm transfer size limits and storage handling on
-   each platform.
+2. Implement the native bridge for enumerating browser-cached tracks and
+   staging a user-selected file using `native-download-bridge-v1.md`. Confirm
+   transfer size limits and storage handling on each platform.
 3. Finalize the shared state/command schema, then implement Android host + Wear
    OS with Media3 and Data Layer; implement iOS host + watchOS with AVPlayer
    and Watch Connectivity.

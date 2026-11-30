@@ -5,6 +5,8 @@ import dynamic from 'next/dynamic';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 
+import type { Language } from '@/constants/language';
+import { SURAHS } from '@/constants/surah';
 import { useMediaSession } from '@/hooks/use-media-session';
 import { useNetworkStatus } from '@/hooks/use-network-status';
 import { useOfflineDownload } from '@/hooks/use-offline-download';
@@ -22,6 +24,12 @@ import {
 } from '@/jotai/atom';
 import { followAlongBlockReason } from '@/services/reciters/capabilities';
 import { isFollowAlongEnabled } from '@/services/reciters/flags';
+import {
+  acknowledgeWatchCommand,
+  canTransferToWatch,
+  syncWatchLibrary,
+} from '@/services/watch-companions/native-download-bridge';
+import type { WatchCommand } from '@/services/watch-companions/protocol-v1';
 import { Playlist } from '@/types';
 import { cn } from '@/utils';
 import { canUseAudioAnalyser } from '@/utils/audio-cors';
@@ -59,7 +67,7 @@ type Props = {
 };
 
 export default function Player({ playlist, initialTrackIndex = 0 }: Props) {
-  const { formatMessage } = useIntl();
+  const { formatMessage, locale } = useIntl();
   const isFullscreen = useAtomValue(fullscreenAtom);
   const [playbackMode] = useAtom(playbackModeAtom);
   const visualizerModel = useAtomValue(visualizerModelAtom);
@@ -90,7 +98,24 @@ export default function Player({ playlist, initialTrackIndex = 0 }: Props) {
           isOnline
         )
       : null;
-  const { isTrackCached } = useOfflineDownload();
+  const {
+    isTrackCached,
+    records: offlineRecords,
+    hydrated,
+  } = useOfflineDownload();
+
+  useEffect(() => {
+    if (!hydrated) return;
+    const syncLibrary = () => {
+      if (canTransferToWatch()) {
+        void syncWatchLibrary(locale as Language);
+      }
+    };
+    window.addEventListener('open-tarteel-native-ready', syncLibrary);
+    syncLibrary();
+    return () =>
+      window.removeEventListener('open-tarteel-native-ready', syncLibrary);
+  }, [hydrated, locale, offlineRecords]);
 
   // In offline mode, determine which track indices are cached/playable
   const availableIndices = React.useMemo(() => {
@@ -275,6 +300,119 @@ export default function Player({ playlist, initialTrackIndex = 0 }: Props) {
     if (typeof currentTrack !== 'number') return;
     setCurrentTrack(getPreviousTrackIndex(currentTrack));
   }, [currentTrack, getPreviousTrackIndex]);
+
+  useEffect(() => {
+    const handleRemotePlaybackCommand = (event: Event) => {
+      const command = (event as CustomEvent<WatchCommand>).detail;
+      if (!command || command.action === 'transfer-track') return;
+
+      const audio = audioRef.current;
+      const respond = (
+        result: 'accepted' | 'rejected',
+        reason?: 'unavailable' | 'invalid-position'
+      ) => {
+        const item =
+          typeof currentTrack === 'number' ? playlist[currentTrack] : null;
+        const surah = item ? SURAHS[Number(item.surahId) - 1] : undefined;
+        const state = {
+          playback: audio
+            ? audio.error
+              ? ('error' as const)
+              : audio.readyState < HTMLMediaElement.HAVE_METADATA
+                ? ('loading' as const)
+                : audio.paused
+                  ? ('paused' as const)
+                  : ('playing' as const)
+            : ('idle' as const),
+          source: 'phone' as const,
+          track:
+            selectedReciter && item && surah
+              ? {
+                  reciterId: selectedReciter.id,
+                  moshafId: selectedReciter.moshaf.id,
+                  surahId: item.surahId,
+                  surahName: surah.englishName,
+                  reciterName: selectedReciter.name,
+                  hasTimings:
+                    item.hasTimings ??
+                    selectedReciter.moshaf.hasTimings ??
+                    false,
+                }
+              : null,
+          positionSeconds:
+            audio && Number.isFinite(audio.currentTime)
+              ? audio.currentTime
+              : null,
+          durationSeconds:
+            audio && Number.isFinite(audio.duration) ? audio.duration : null,
+        };
+        void acknowledgeWatchCommand(command, state, result, reason);
+      };
+
+      if (!audio) {
+        respond('rejected', 'unavailable');
+        return;
+      }
+
+      switch (command.action) {
+        case 'play':
+          void audio
+            .play()
+            .then(() => respond('accepted'))
+            .catch(() => respond('rejected', 'unavailable'));
+          break;
+        case 'pause':
+          audio.pause();
+          respond('accepted');
+          break;
+        case 'seek':
+          if (
+            command.positionSeconds === undefined ||
+            command.positionSeconds > 24 * 60 * 60 ||
+            !Number.isFinite(audio.duration) ||
+            command.positionSeconds > audio.duration
+          ) {
+            respond('rejected', 'invalid-position');
+          } else {
+            audio.currentTime = command.positionSeconds;
+            respond('accepted');
+          }
+          break;
+        case 'next':
+          if (typeof currentTrack !== 'number') {
+            respond('rejected', 'unavailable');
+          } else {
+            handleNextTrack();
+            window.setTimeout(() => respond('accepted'), 0);
+          }
+          break;
+        case 'previous':
+          if (typeof currentTrack !== 'number') {
+            respond('rejected', 'unavailable');
+          } else {
+            handlePreviousTrack();
+            window.setTimeout(() => respond('accepted'), 0);
+          }
+          break;
+      }
+    };
+
+    window.addEventListener(
+      'open-tarteel-watch-playback-command',
+      handleRemotePlaybackCommand
+    );
+    return () =>
+      window.removeEventListener(
+        'open-tarteel-watch-playback-command',
+        handleRemotePlaybackCommand
+      );
+  }, [
+    currentTrack,
+    handleNextTrack,
+    handlePreviousTrack,
+    playlist,
+    selectedReciter,
+  ]);
 
   const handleTrackEnded = () => {
     // Don't auto-advance while a tahfeez session is still repeating

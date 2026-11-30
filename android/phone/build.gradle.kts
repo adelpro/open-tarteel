@@ -1,0 +1,21 @@
+plugins {
+    id("com.android.application")
+}
+
+android {
+    namespace = "us.quran.tarteel.watchhost"
+    compileSdk = 36
+
+    defaultConfig {
+        applicationId = "us.quran.tarteel"
+        minSdk = 26
+        targetSdk = 35
+        versionCode = 1
+        versionName = "0.1.0"
+    }
+}
+
+dependencies {
+    implementation("androidx.webkit:webkit:1.18.0")
+    implementation("com.google.android.gms:play-services-wearable:20.0.1")
+}

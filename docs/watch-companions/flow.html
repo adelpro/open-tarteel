@@ -1,0 +1,580 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Open Tarteel watch audio — flow review</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --canvas: #f6f2e9;
+        --surface: #fffcf6;
+        --sunken: #efeadd;
+        --ink: #1a1813;
+        --muted: #6a6558;
+        --border: #e3dccb;
+        --primary: #0c6b53;
+        --mark: #8a6420;
+        --danger: #b23a2e;
+        font-family: Tajawal, ui-sans-serif, system-ui, sans-serif;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        color: var(--ink);
+        background: var(--canvas);
+      }
+      main {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 32px 20px 48px;
+      }
+      h1 {
+        margin: 0;
+        font-size: 28px;
+        line-height: 1.25;
+      }
+      .intro {
+        max-width: 760px;
+        color: var(--muted);
+        line-height: 1.6;
+      }
+      .states {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+        gap: 20px;
+        align-items: start;
+        margin-top: 28px;
+      }
+      .state {
+        display: grid;
+        justify-items: center;
+        gap: 10px;
+      }
+      .state h2 {
+        width: 100%;
+        margin: 0;
+        font-size: 15px;
+      }
+      .state p {
+        width: 100%;
+        min-height: 52px;
+        margin: 0;
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.5;
+      }
+      .watch {
+        width: 198px;
+        min-height: 238px;
+        padding: 16px 15px;
+        border: 5px solid #292821;
+        border-radius: 46px;
+        background: var(--surface);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        box-shadow: 0 0 0 1px #292821;
+      }
+      .watch-label {
+        margin-bottom: 10px;
+        color: var(--muted);
+        font-size: 10px;
+        letter-spacing: 0.04em;
+      }
+      .library {
+        width: 100%;
+        display: grid;
+        gap: 6px;
+        text-align: start;
+      }
+      .library-row {
+        display: flex;
+        justify-content: space-between;
+        gap: 5px;
+        padding: 6px 0;
+        border-bottom: 1px solid var(--border);
+      }
+      .library-row strong {
+        display: block;
+        max-width: 110px;
+        font-size: 11px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .library-row small {
+        display: block;
+        max-width: 110px;
+        color: var(--muted);
+        font-size: 9px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .library-row em {
+        align-self: center;
+        color: var(--primary);
+        font-size: 9px;
+        font-style: normal;
+      }
+      .surah {
+        max-width: 150px;
+        font-size: 15px;
+        font-weight: 700;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .reciter {
+        max-width: 150px;
+        margin-top: 2px;
+        color: var(--muted);
+        font-size: 10px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .time {
+        margin-top: 10px;
+        font-size: 11px;
+        font-variant-numeric: tabular-nums;
+      }
+      .track {
+        width: 100%;
+        height: 4px;
+        margin-top: 6px;
+        overflow: hidden;
+        border-radius: 2px;
+        background: var(--sunken);
+      }
+      .track span {
+        display: block;
+        width: 26%;
+        height: 100%;
+        background: var(--primary);
+      }
+      .transport {
+        display: flex;
+        align-items: center;
+        gap: 17px;
+        margin-top: 14px;
+      }
+      .transport span {
+        display: grid;
+        place-items: center;
+        color: var(--ink);
+        font-size: 14px;
+      }
+      .transport .play {
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        color: white;
+        background: var(--primary);
+        font-size: 16px;
+      }
+      .route-button {
+        margin-top: 11px;
+        padding: 5px 8px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        color: var(--ink);
+        font-size: 9px;
+      }
+      .route-list {
+        width: 100%;
+        display: grid;
+        gap: 4px;
+        text-align: start;
+      }
+      .route {
+        padding: 7px 8px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        font-size: 10px;
+      }
+      .route.selected {
+        border-color: var(--primary);
+        color: var(--primary);
+      }
+      .route small {
+        display: block;
+        margin-top: 2px;
+        color: var(--muted);
+        font-size: 8px;
+      }
+      .progress-track {
+        width: 100%;
+        height: 5px;
+        margin-top: 13px;
+        border-radius: 3px;
+        background: var(--sunken);
+      }
+      .progress-track span {
+        display: block;
+        width: 64%;
+        height: 100%;
+        border-radius: inherit;
+        background: var(--primary);
+      }
+      .skeleton-list {
+        width: 100%;
+        display: grid;
+        gap: 10px;
+        margin-top: 6px;
+      }
+      .skeleton-row {
+        height: 32px;
+        border-radius: 8px;
+        background: var(--sunken);
+      }
+      .sync-count {
+        width: 100%;
+        margin-top: 8px;
+        color: var(--muted);
+        font-size: 10px;
+        text-align: start;
+      }
+      .action-button {
+        margin-top: 10px;
+        padding: 7px 12px;
+        border-radius: 8px;
+        color: white;
+        background: var(--primary);
+        font-size: 10px;
+      }
+      .status {
+        margin: auto 0;
+        display: grid;
+        justify-items: center;
+        gap: 7px;
+      }
+      .status strong {
+        font-size: 12px;
+      }
+      .status small {
+        max-width: 145px;
+        color: var(--muted);
+        font-size: 9px;
+        line-height: 1.4;
+      }
+      .status .symbol {
+        color: var(--primary);
+        font-size: 20px;
+      }
+      .warning .symbol {
+        color: var(--mark);
+      }
+      .error .symbol {
+        color: var(--danger);
+      }
+      .review-note {
+        margin-top: 28px;
+        padding: 16px;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: var(--surface);
+      }
+      .review-note h2 {
+        margin: 0 0 8px;
+        font-size: 16px;
+      }
+      .review-note p {
+        margin: 0;
+        color: var(--muted);
+        line-height: 1.6;
+      }
+      @media (max-width: 520px) {
+        main {
+          padding: 24px 16px 36px;
+        }
+        .states {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 18px 10px;
+        }
+        .watch {
+          transform: scale(0.92);
+          transform-origin: top center;
+          margin-bottom: -18px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Watch audio and output flow</h1>
+      <p class="intro">
+        The watch can list recitations already downloaded in Open Tarteel,
+        transfer selected audio for local playback, and show the operating
+        system’s current sound outputs. Phone playback remains available as a
+        remote-control mode. Output choices are detected at runtime and use
+        native system route controls.
+      </p>
+      <section
+        class="states"
+        aria-label="Watch audio library, transfer, playback, and output states"
+      >
+        <article class="state">
+          <h2>1. Downloaded library</h2>
+          <p>
+            Show the phone’s downloaded recitations and which tracks are already
+            copied to the watch.
+          </p>
+          <div class="watch">
+            <div class="watch-label">AVAILABLE AUDIO · 2</div>
+            <div class="library">
+              <div class="library-row">
+                <div>
+                  <strong>Al-Kahf</strong><small>Mishary Rashid Alafasy</small>
+                </div>
+                <em>On watch</em>
+              </div>
+              <div class="library-row">
+                <div>
+                  <strong>Ya-Sin</strong><small>Mahmoud Khalil Al-Husary</small>
+                </div>
+                <em>Send</em>
+              </div>
+            </div>
+            <div class="status">
+              <small
+                >Select a recitation to play or send it to the watch.</small
+              >
+            </div>
+          </div>
+        </article>
+        <article class="state">
+          <h2>2. No downloaded audio</h2>
+          <p>
+            Explain why the list is empty and point to the phone’s download
+            controls.
+          </p>
+          <div class="watch">
+            <div class="status">
+              <span class="symbol">♪</span
+              ><strong>No downloaded recitations</strong
+              ><small
+                >Download a recitation in Open Tarteel on your phone, then sync
+                it here.</small
+              >
+            </div>
+          </div>
+        </article>
+        <article class="state">
+          <h2>3. Sending to watch</h2>
+          <p>
+            Show the selected track and transfer progress; allow the user to
+            cancel this transfer.
+          </p>
+          <div class="watch">
+            <div class="watch-label">SENDING TO WATCH</div>
+            <div class="surah">Ya-Sin</div>
+            <div class="reciter">Mahmoud Khalil Al-Husary</div>
+            <div class="progress-track"><span></span></div>
+            <div class="time">64% · 18 MB</div>
+            <div class="status">
+              <small
+                >Keep the phone and watch connected until the transfer
+                finishes.</small
+              >
+            </div>
+          </div>
+        </article>
+        <article class="state">
+          <h2>4. Watch library ready</h2>
+          <p>
+            Clearly mark local copies so the user knows this recitation can play
+            without the phone.
+          </p>
+          <div class="watch">
+            <div class="watch-label">SAVED ON WATCH</div>
+            <div class="surah">Al-Kahf</div>
+            <div class="reciter">Mishary Rashid Alafasy</div>
+            <div class="time">36:00 · 42 MB</div>
+            <div class="transport">
+              <span aria-label="Previous">◀|</span
+              ><span class="play" aria-label="Play">▶</span
+              ><span aria-label="Next">|▶</span>
+            </div>
+            <div class="route-button">Sound output · Watch</div>
+          </div>
+        </article>
+        <article class="state">
+          <h2>5. Choose sound output</h2>
+          <p>
+            Open native route controls and show only outputs currently available
+            to the watch.
+          </p>
+          <div class="watch">
+            <div class="watch-label">SOUND OUTPUT</div>
+            <div class="route-list">
+              <div class="route selected">
+                Watch speaker<small>Selected</small>
+              </div>
+              <div class="route">
+                Bluetooth headphones<small>Connected</small>
+              </div>
+              <div class="route">
+                Living room speaker<small>Connected</small>
+              </div>
+            </div>
+            <div class="status">
+              <small
+                >The system updates this list when devices connect or
+                disconnect.</small
+              >
+            </div>
+          </div>
+        </article>
+        <article class="state warning">
+          <h2>6. No output available</h2>
+          <p>
+            Keep playback paused and offer the system connection or
+            output-selection flow.
+          </p>
+          <div class="watch">
+            <div class="status">
+              <span class="symbol">!</span
+              ><strong>No sound output connected</strong
+              ><small
+                >Connect headphones or choose the watch speaker if this model
+                supports it.</small
+              >
+            </div>
+          </div>
+        </article>
+        <article class="state error">
+          <h2>7. Watch storage full</h2>
+          <p>
+            Preserve the phone download and explain the next step without
+            implying that audio was lost.
+          </p>
+          <div class="watch">
+            <div class="status">
+              <span class="symbol">!</span
+              ><strong>Not enough watch storage</strong
+              ><small
+                >Remove a recitation saved on the watch, then send this track
+                again.</small
+              >
+            </div>
+          </div>
+        </article>
+        <article class="state">
+          <h2>8. Phone playback remote</h2>
+          <p>
+            Keep remote controls available for a phone session and make the
+            active playback source clear.
+          </p>
+          <div class="watch">
+            <div class="watch-label">PLAYING ON PHONE</div>
+            <div class="surah">Al-Kahf</div>
+            <div class="reciter">Mishary Rashid Alafasy</div>
+            <div class="time">1:23 · 36:00</div>
+            <div class="transport">
+              <span aria-label="Previous">◀|</span
+              ><span class="play" aria-label="Pause">Ⅱ</span
+              ><span aria-label="Next">|▶</span>
+            </div>
+            <div class="route-button">Manage audio on watch</div>
+          </div>
+        </article>
+        <article class="state">
+          <h2>9. Loading downloaded library</h2>
+          <p>
+            Distinguish a first sync in progress from an empty library and show
+            the shape of incoming rows.
+          </p>
+          <div class="watch">
+            <div class="watch-label">SYNCING LIBRARY</div>
+            <div class="skeleton-list" aria-label="Loading tracks">
+              <div class="skeleton-row"></div>
+              <div class="skeleton-row"></div>
+              <div class="skeleton-row"></div>
+            </div>
+            <div class="status">
+              <small>Waiting for downloaded tracks from your phone.</small>
+            </div>
+          </div>
+        </article>
+        <article class="state">
+          <h2>10. Library sync in progress</h2>
+          <p>
+            Keep available tracks usable while later pages of the phone library
+            are still arriving.
+          </p>
+          <div class="watch">
+            <div class="watch-label">AVAILABLE AUDIO</div>
+            <div class="library">
+              <div class="library-row">
+                <div>
+                  <strong>Al-Kahf</strong><small>Mishary Rashid Alafasy</small>
+                </div>
+                <em>On watch</em>
+              </div>
+              <div class="library-row">
+                <div>
+                  <strong>Ya-Sin</strong><small>Mahmoud Khalil Al-Husary</small>
+                </div>
+                <em>Send</em>
+              </div>
+            </div>
+            <div class="sync-count">2 of 5 tracks received</div>
+            <div class="progress-track"><span></span></div>
+          </div>
+        </article>
+        <article class="state warning">
+          <h2>11. Phone unavailable</h2>
+          <p>
+            Mark the phone library as stale while keeping watch copies
+            available for offline playback.
+          </p>
+          <div class="watch">
+            <div class="watch-label">PHONE OFFLINE</div>
+            <div class="library">
+              <div class="library-row">
+                <div>
+                  <strong>Al-Kahf</strong><small>Mishary Rashid Alafasy</small>
+                </div>
+                <em>On watch</em>
+              </div>
+            </div>
+            <div class="status">
+              <small>Phone library not current. Saved watch audio is ready offline.</small>
+            </div>
+          </div>
+        </article>
+        <article class="state error">
+          <h2>12. Transfer interrupted</h2>
+          <p>
+            Name the connection failure and offer a direct retry after the
+            devices reconnect.
+          </p>
+          <div class="watch">
+            <div class="status">
+              <span class="symbol">!</span>
+              <strong>Transfer paused</strong>
+              <small>Connection to your phone was lost. Reconnect, then retry.</small>
+              <div class="action-button">Retry transfer</div>
+            </div>
+          </div>
+        </article>
+      </section>
+      <aside class="review-note">
+        <h2>Platform behavior</h2>
+        <p>
+          Apple Watch uses its native audio route picker. Wear OS uses the
+          system media output switcher where available. The watch speaker
+          appears only when the device and OS expose it; connected Bluetooth
+          outputs appear when available. The phone’s existing browser downloads
+          need a native bridge before their audio files can be copied to either
+          watch.
+        </p>
+      </aside>
+    </main>
+  </body>
+</html>
