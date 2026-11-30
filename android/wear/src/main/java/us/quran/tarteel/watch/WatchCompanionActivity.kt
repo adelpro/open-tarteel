@@ -1,10 +1,10 @@
 package us.quran.tarteel.watch
 
-import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -38,7 +38,7 @@ private const val ACK_PREFERENCES = "watch-command-acks"
 
 private enum class WatchPage { HOME, LIBRARY, PLAYER, REMOTE, OUTPUT }
 
-class WatchCompanionActivity : Activity() {
+class WatchCompanionActivity : ComponentActivity() {
     private val store by lazy { WatchLibraryStore(this) }
     private val handler = Handler(Looper.getMainLooper())
     private var page by mutableStateOf(WatchPage.HOME)
