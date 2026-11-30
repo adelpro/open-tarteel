@@ -5,6 +5,9 @@ implementation. The phone opens the production PWA in a WebView and exposes
 the origin-scoped `OpenTarteelNative` message transport used by the PWA download
 bridge.
 
+For build, emulator installation, pairing, and usage instructions, see
+[`docs/watch-companions/android-emulator.md`](../docs/watch-companions/android-emulator.md).
+
 ## Current implementation
 
 - The PWA enumerates only cached tracks that still exist in `quran-offline-downloads`.

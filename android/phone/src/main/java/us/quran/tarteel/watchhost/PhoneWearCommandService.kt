@@ -1,5 +1,6 @@
 package us.quran.tarteel.watchhost
 
+import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import com.google.android.gms.wearable.MessageEvent
@@ -127,7 +128,7 @@ object WearCommandReplies {
         send(context, nodeId, ack)
     }
 
-    private fun send(context: PhoneWearCommandService, nodeId: String, ackJson: String) {
+    private fun send(context: Context, nodeId: String, ackJson: String) {
         Wearable.getMessageClient(context).sendMessage(nodeId, ACK_PATH, ackJson.toByteArray())
     }
 }

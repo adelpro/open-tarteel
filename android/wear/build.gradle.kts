@@ -5,7 +5,7 @@ plugins {
 
 android {
     namespace = "us.quran.tarteel.watch"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "us.quran.tarteel"
