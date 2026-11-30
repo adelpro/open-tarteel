@@ -1,5 +1,3 @@
-import { gzipSync } from 'node:zlib';
-
 import { NextRequest, NextResponse } from 'next/server';
 
 import type { Language } from '@/constants/language';
@@ -36,19 +34,9 @@ export async function GET(request: NextRequest) {
       Vary: 'Cookie, Accept-Encoding',
     };
 
-    // Cloudflare already compresses responses at the edge. If we gzip here as
-    // well, the edge wraps the gzip bytes in zstd and the browser ends up with
-    // a gzip payload it cannot JSON.parse. `cf-ray` marks a Cloudflare hop.
-    const throughCloudflare = Boolean(request.headers.get('cf-ray'));
-    if (
-      !throughCloudflare &&
-      (request.headers.get('accept-encoding') ?? '').includes('gzip')
-    ) {
-      return new NextResponse(new Uint8Array(gzipSync(body)), {
-        headers: { ...headers, 'Content-Encoding': 'gzip' },
-      });
-    }
-
+    // Leave compression to the hosting runtime. Manually gzipping here can
+    // leave compressed bytes without a Content-Encoding header in Next dev,
+    // which makes fetch().json() fail in Android WebView.
     return new NextResponse(body, { headers });
   } catch {
     return NextResponse.json(

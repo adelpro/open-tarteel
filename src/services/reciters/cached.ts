@@ -26,11 +26,17 @@ import { getAllRecitersFromAdapters, getReciterPlaylist } from './index';
 // deploy never serves data cached by the previous code.
 // v6 adds the per-track `hasTimings` flag to cached Itqan playlists.
 // v7 adds per-word timings for the follow-along mode.
-const CACHE_VERSION = 'v7-word-timings';
+// v8 invalidates empty catalogs cached when upstream APIs were unreachable.
+const CACHE_VERSION = 'v8-no-empty-catalog';
 
 const getCachedReciters = unstable_cache(
-  (language: Language, sources: LinkSource[] | null) =>
-    getAllRecitersFromAdapters(language, sources),
+  async (language: Language, sources: LinkSource[] | null) => {
+    const reciters = await getAllRecitersFromAdapters(language, sources);
+    if (reciters.length === 0) {
+      throw new Error('Reciter providers returned an empty catalog');
+    }
+    return reciters;
+  },
   ['reciters', CACHE_VERSION],
   { revalidate: 3600 }
 );

@@ -10,8 +10,8 @@ import { GET } from './route';
 const request = (headers: Record<string, string>) =>
   new NextRequest('http://localhost/api/reciters', { headers });
 
-describe('GET /api/reciters compression', () => {
-  it('does not gzip when the request came through Cloudflare', async () => {
+describe('GET /api/reciters', () => {
+  it('returns JSON without manually compressing for Cloudflare', async () => {
     const response = await GET(
       request({ 'accept-encoding': 'gzip', 'cf-ray': 'test-ray' })
     );
@@ -20,11 +20,10 @@ describe('GET /api/reciters compression', () => {
     expect(await response.json()).toEqual([{ id: 'test-reciter' }]);
   });
 
-  it('still gzips for non-Cloudflare hosts', async () => {
+  it('returns JSON without manually compressing for other hosts', async () => {
     const response = await GET(request({ 'accept-encoding': 'gzip' }));
 
-    expect(response.headers.get('content-encoding')).toBe('gzip');
-    const bytes = new Uint8Array(await response.arrayBuffer());
-    expect([...bytes.slice(0, 2)]).toEqual([0x1f, 0x8b]);
+    expect(response.headers.get('content-encoding')).toBeNull();
+    expect(await response.json()).toEqual([{ id: 'test-reciter' }]);
   });
 });
