@@ -13,8 +13,8 @@ import androidx.webkit.WebViewFeature
 import org.json.JSONObject
 import java.util.concurrent.Executors
 
-private const val APP_ORIGIN = "https://tarteel.quran.us.kg"
-private const val START_URL = "$APP_ORIGIN/en"
+private val APP_URI = Uri.parse(BuildConfig.WEB_APP_URL)
+private val APP_ORIGIN = "${APP_URI.scheme}://${APP_URI.authority}"
 
 class PhoneActivity : Activity() {
     private val bridgeExecutor = Executors.newSingleThreadExecutor()
@@ -53,7 +53,10 @@ class PhoneActivity : Activity() {
                     request: WebResourceRequest,
                 ): Boolean {
                     val uri = request.url
-                    if (uri.scheme == "https" && uri.host == Uri.parse(APP_ORIGIN).host) {
+                    if (uri.scheme == APP_URI.scheme &&
+                        uri.host == APP_URI.host &&
+                        uri.port == APP_URI.port
+                    ) {
                         return false
                     }
                     if (uri.scheme == "https" || uri.scheme == "http") {
@@ -88,7 +91,7 @@ class PhoneActivity : Activity() {
 
         setContentView(webView)
         if (savedInstanceState == null) {
-            webView.loadUrl(START_URL)
+            webView.loadUrl(BuildConfig.WEB_APP_URL)
         } else {
             webView.restoreState(savedInstanceState)
         }

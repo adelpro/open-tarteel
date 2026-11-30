@@ -14,6 +14,8 @@ android {
         versionCode = 1
         versionName = "0.1.0"
     }
+
+    sourceSets.getByName("main").res.srcDir("../brand/src/main/res")
 }
 
 dependencies {

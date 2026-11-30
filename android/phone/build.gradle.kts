@@ -13,6 +13,23 @@ android {
         versionCode = 1
         versionName = "0.1.0"
     }
+
+    buildFeatures {
+        buildConfig = true
+    }
+
+    buildTypes {
+        debug {
+            buildConfigField("String", "WEB_APP_URL", "\"http://10.0.2.2:3000/en\"")
+            manifestPlaceholders["usesCleartextTraffic"] = "true"
+        }
+        release {
+            buildConfigField("String", "WEB_APP_URL", "\"https://tarteel.quran.us.kg/en\"")
+            manifestPlaceholders["usesCleartextTraffic"] = "false"
+        }
+    }
+
+    sourceSets.getByName("main").res.srcDir("../brand/src/main/res")
 }
 
 dependencies {

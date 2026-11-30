@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.background
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -20,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material3.Button
@@ -65,7 +67,40 @@ class WatchCompanionActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            MaterialTheme {
+            val colors = MaterialTheme.colorScheme.copy(
+                primary = Color(0xFF0C6B53),
+                primaryDim = Color(0xFF084B3D),
+                primaryContainer = Color(0xFFDCEBE3),
+                onPrimary = Color.White,
+                onPrimaryContainer = Color(0xFF1A1813),
+                secondary = Color(0xFF8A6420),
+                secondaryDim = Color(0xFF6C4D16),
+                secondaryContainer = Color(0xFFF0E2C5),
+                onSecondary = Color.White,
+                onSecondaryContainer = Color(0xFF1A1813),
+                tertiary = Color(0xFF0EA5E9),
+                tertiaryDim = Color(0xFF0278AC),
+                tertiaryContainer = Color(0xFFD8F0FA),
+                onTertiary = Color.White,
+                onTertiaryContainer = Color(0xFF18181B),
+                surfaceContainerLow = Color(0xFFEFEADD),
+                surfaceContainer = Color(0xFFFFFCF6),
+                surfaceContainerHigh = Color.White,
+                onSurfaceVariant = Color(0xFF6A6558),
+                outline = Color(0xFF8A8477),
+                outlineVariant = Color(0xFFE3DCCB),
+                background = Color(0xFFF6F2E9),
+                onBackground = Color(0xFF1A1813),
+                onSurface = Color(0xFF1A1813),
+                error = Color(0xFFB23A2E),
+                errorDim = Color(0xFF882A23),
+                errorContainer = Color(0xFFF7DDD9),
+                onError = Color.White,
+                onErrorContainer = Color(0xFF1A1813),
+            )
+            MaterialTheme(
+                colorScheme = colors,
+            ) {
                 WatchCompanionScreen(
                     page = page,
                     savedTracks = savedTracks,
@@ -260,7 +295,11 @@ private fun WatchCompanionScreen(
     onOpenBluetooth: () -> Unit,
 ) {
     Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 8.dp),
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 12.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {

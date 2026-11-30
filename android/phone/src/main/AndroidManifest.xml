@@ -4,7 +4,9 @@
     <application
         android:allowBackup="false"
         android:label="Open Tarteel"
-        android:usesCleartextTraffic="false">
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher"
+        android:usesCleartextTraffic="${usesCleartextTraffic}">
         <activity
             android:name=".PhoneActivity"
             android:exported="true">

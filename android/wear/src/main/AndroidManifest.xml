@@ -7,7 +7,9 @@
 
     <application
         android:allowBackup="false"
-        android:label="Open Tarteel">
+        android:label="Open Tarteel"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher">
         <meta-data
             android:name="com.google.android.wearable.standalone"
             android:value="false" />

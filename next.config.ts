@@ -132,7 +132,7 @@ const nextConfig: NextConfig = {
   // It is dev-only decoration, not part of the interface.
   devIndicators: false,
   productionBrowserSourceMaps: false,
-  allowedDevOrigins: ['localhost'],
+  allowedDevOrigins: ['localhost', '10.0.2.2'],
   compiler: {
     removeConsole: isProduction && { exclude: ['error'] },
   },

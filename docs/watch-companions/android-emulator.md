@@ -61,12 +61,23 @@ and reconnects the devices when you relaunch them. See the official
 
 ## Use the companion
 
-1. Open Open Tarteel on the Pixel. The phone app loads `https://tarteel.quran.us.kg/en` in its WebView, so the emulator needs internet access.
-2. Download at least one surah in Open Tarteel's offline downloads. The watch bridge can see files downloaded inside this phone app's WebView; downloads made in Chrome are stored separately.
-3. Open **Open Tarteel → Watch library** on the Wear emulator. Select **Send** for a downloaded surah and wait for it to appear in the watch library.
-4. Select a saved surah to play it on the watch. Use **Audio output → Choose audio output** to invoke the system output chooser when playback is suppressed; Bluetooth settings are available as a fallback.
-5. For phone playback control, open a recitation/player on the Pixel, then choose **Phone playback** on the watch. The watch offers previous, play/pause, and next commands and shows a phone-unavailable message if the paired phone cannot be reached.
-6. If a transfer is interrupted, return to **Watch library** and choose **Retry**. Remove a saved track from its player screen to free watch storage.
+1. Start the PWA dev server on the host from the repository root. The debug APK opens it through Android Emulator's host alias:
+
+   ```powershell
+   $env:NEXT_PUBLIC_APP_URL = 'http://10.0.2.2:3000'
+   npm run dev -- --hostname 0.0.0.0
+   ```
+
+   Keep the server running while using the debug APK. Debug builds load
+   `http://10.0.2.2:3000/en`; release builds load the production site over
+   HTTPS. The dev server allows the emulator origin for Next.js development.
+
+2. Open Open Tarteel on the Pixel and wait for the page to load.
+3. Download at least one surah in Open Tarteel's offline downloads. The watch bridge can see files downloaded inside this phone app's WebView; downloads made in Chrome are stored separately.
+4. Open **Open Tarteel → Watch library** on the Wear emulator. Select **Send** for a downloaded surah and wait for it to appear in the watch library.
+5. Select a saved surah to play it on the watch. Use **Audio output → Choose audio output** to invoke the system output chooser when playback is suppressed; Bluetooth settings are available as a fallback.
+6. For phone playback control, open a recitation/player on the Pixel, then choose **Phone playback** on the watch. The watch offers previous, play/pause, and next commands and shows a phone-unavailable message if the paired phone cannot be reached.
+7. If a transfer is interrupted, return to **Watch library** and choose **Retry**. Remove a saved track from its player screen to free watch storage.
 
 ## Troubleshooting
 

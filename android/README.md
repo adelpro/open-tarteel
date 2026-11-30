@@ -1,9 +1,9 @@
 # Android watch companion
 
 This Android project contains the phone host and the first Wear OS companion
-implementation. The phone opens the production PWA in a WebView and exposes
-the origin-scoped `OpenTarteelNative` message transport used by the PWA download
-bridge.
+implementation. Debug builds open the local PWA dev server through the
+emulator host alias; release builds open the production PWA. The WebView exposes
+an origin-scoped `OpenTarteelNative` transport for the download bridge.
 
 For build, emulator installation, pairing, and usage instructions, see
 [`docs/watch-companions/android-emulator.md`](../docs/watch-companions/android-emulator.md).
