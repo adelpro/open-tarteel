@@ -1,9 +1,8 @@
 import type { Moshaf } from '@/types';
 import { LinkSource, Riwaya } from '@/types';
 
-import { FOLLOW_ALONG_WARSH_V4_IDS } from './follow-along-warsh-v4-ids.generated';
-
 import { FOLLOW_ALONG_V4_RECITER_IDS } from './follow-along-v4-ids.generated';
+import { FOLLOW_ALONG_WARSH_V4_IDS } from './follow-along-warsh-v4-ids.generated';
 
 export { FOLLOW_ALONG_V4_RECITER_IDS } from './follow-along-v4-ids.generated';
 

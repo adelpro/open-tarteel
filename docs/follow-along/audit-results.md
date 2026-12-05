@@ -171,3 +171,21 @@ accuracy audit; the 99.99% figure above applies only to the original 12.
 - Translation licence: the API exposes no licence field; CC BY-ND is recorded
   from the gallery page.
 - Current tanzil.net release vs the pinned 2017 copy: not byte-diffed yet.
+
+## Warsh MP3Quran v4 probe (2026-12-05)
+
+Scope: 5 `warsh_an_nafi` recitations × 10 surahs (1, 2, 9, 18, 36, 49, 55,
+67, 87, 114). Word counts come from the pinned 6,214-verse Warsh corpus;
+distinct in-range provider indices are counted after dropping malformed rows.
+
+| Recitation | Reciter               | Timed / total | Coverage | Result |
+| ---------- | --------------------- | ------------- | -------- | ------ |
+| 14         | Al-Qaria Yassen       | 12059 / 12066 | 99.94%   | pass   |
+| 16         | Aloyoon Al-Koshi      | 12059 / 12066 | 99.94%   | pass   |
+| 26         | Rasheed Ifrad         | 25 / 25       | 100%     | blocked (missing surahs) |
+| 27         | Rachid Belalya        | 12058 / 12066 | 99.93%   | pass   |
+| 50         | Abdulbasit Abdulsamad | 12059 / 12066 | 99.94%   | pass   |
+
+Availability verification only; no Warsh timing accuracy ground truth exists.
+The corpus font covers all 62 Warsh codepoints; Amiri regular covers them too,
+Amiri Quran does not.

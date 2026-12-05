@@ -166,3 +166,17 @@ so the credits section works offline.
   CC BY-ND, unmodified.
 - Quran.com / Quran Foundation and MP3Quran: provider terms.
   (ICMC 2005).
+
+## 9. Warsh sources (experimental)
+
+| Layer        | Source                                                                                   | Identity / caveat                                                       |
+| ------------ | ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Text         | [QUD normalized King Fahd Warsh corpus](https://github.com/QUD-Technologies/quranic-phonemizer/blob/main/corpus_sources/warsh/scripts/king-fahd/quran.json) | SHA-256 `c65267308a52de126376c0fa9a3e1e04532e090c7eb578cc3d78c074f4b4302d`; 6,214 verses / 77,425 words, no basmala inside ayah 1; upstream URL and licence not recorded by QUD |
+| Scripture face | KFGQPC Warsh Uthmanic Script (unmodified)                                              | SHA-256 `57e48b5ac7bd7c17fb1f727853376dc9fd01e49d7cfad4dc851981991159cca1`; EULA shipped at `public/fonts/KFGQPC-WARSH-EULA.txt` (use/copy/distribute free, no modification or sale) |
+| Alternative face | Amiri regular (OFL 1.1)                                                               | Covers all 62 Warsh corpus codepoints; Amiri **Quran** is not used (lacks `U+065E` and `U+06D2`) |
+| Word timings | MP3Quran v4 `warsh_an_nafi` recitations                                                | 5 in catalogue; 4 pass the ten-surah probe (`14`, `16`, `27`, `50`), generated at `src/services/reciters/follow-along-warsh-v4-ids.generated.ts` |
+| Ayah map     | `public/data/quran/warsh/ayah-map.json`                                               | Identity over the 6,214 v4 Warsh ayat; unknown keys resolve to `null` |
+
+The build verifies all 62 Warsh corpus codepoints against the bundled font's
+cmap. No Warsh tajweed annotations ship yet, and the printed line layout is
+Hafs-only; Warsh uses the ayah-line fallback.

@@ -277,8 +277,8 @@ for (const [key, value] of Object.entries(ayahMap.mapping)) {
 const fontCodepoints = (buffer) => {
   const tables = buffer.readUInt16BE(4);
   let cmap = -1;
-  for (let i = 0; i < tables; i++) {
-    const at = 12 + i * 16;
+  for (let index = 0; index < tables; index++) {
+    const at = 12 + index * 16;
     if (buffer.toString('latin1', at, at + 4) === 'cmap') {
       cmap = buffer.readUInt32BE(at + 8);
       break;
@@ -287,8 +287,8 @@ const fontCodepoints = (buffer) => {
   if (cmap < 0) throw new Error('KFGQPC Warsh: no cmap table');
   const count = buffer.readUInt16BE(cmap + 2);
   let sub = -1;
-  for (let i = 0; i < count; i++) {
-    const at = cmap + 4 + i * 8;
+  for (let index = 0; index < count; index++) {
+    const at = cmap + 4 + index * 8;
     const offset = cmap + buffer.readUInt32BE(at + 4);
     const format = buffer.readUInt16BE(offset);
     if (format === 4 || format === 12) {
@@ -303,16 +303,16 @@ const fontCodepoints = (buffer) => {
     const segments = buffer.readUInt16BE(sub + 6) / 2;
     const ends = sub + 14;
     const starts = ends + segments * 2 + 2;
-    for (let i = 0; i < segments; i++) {
-      const end = buffer.readUInt16BE(ends + i * 2);
-      const start = buffer.readUInt16BE(starts + i * 2);
+    for (let index = 0; index < segments; index++) {
+      const end = buffer.readUInt16BE(ends + index * 2);
+      const start = buffer.readUInt16BE(starts + index * 2);
       if (end === 0xffff) continue;
       for (let code = start; code <= end; code++) points.add(code);
     }
   } else {
     const groups = buffer.readUInt32BE(sub + 12);
-    for (let i = 0; i < groups; i++) {
-      const at = sub + 16 + i * 12;
+    for (let index = 0; index < groups; index++) {
+      const at = sub + 16 + index * 12;
       const start = buffer.readUInt32BE(at);
       const end = buffer.readUInt32BE(at + 4);
       for (let code = start; code <= end; code++) points.add(code);

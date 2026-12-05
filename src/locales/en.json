@@ -309,6 +309,7 @@
   "about.followAlong.title": "Follow-along",
   "about.followAlong.description": "This mode highlights the word being recited and colours where tajweed rules apply. A listening and learning aid only: it is not for correcting recitation, does not use artificial intelligence, and does not measure performance.",
   "about.followAlong.hafs": "It works with recitations that publish word-level timings, and with Hafs an Asim only. Today that means Quran Foundation and 168 MP3Quran v4 recitations verified by a sampled word-timing probe. Anything else still plays; the line just does not appear.",
+  "about.followAlong.warsh": "Warsh tracking is experimental and opt-in, off by default, for audited MP3Quran v4 recitations only ({count} recitations). The Warsh text has {verses} verses and {words} words from the King Fahd mushaf. Coloured tajweed rules are not shown for Warsh yet, and there is no printed line layout yet; the whole ayah is shown instead.",
   "settings.followAlongAvailability": "Where the line is available",
   "settings.followAlongAvailabilityHafs": "Hafs an Asim only, for now.",
   "settings.followAlongAvailabilityProviders": "Quran Foundation recitations and 168 MP3Quran v4 recitations verified by a sampled word-timing probe.",

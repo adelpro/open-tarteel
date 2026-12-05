@@ -25,6 +25,7 @@ import {
   scriptureFontAtom,
   spectrumEnabledAtom,
   visualizerModelAtom,
+  warshFollowAlongAtom,
   warshScriptureFontAtom,
   wordAnticipationAtom,
 } from '@/jotai/atom';
@@ -92,6 +93,7 @@ export default function SettingsPage() {
   const [visualizerModel, setVisualizerModel] = useAtom(visualizerModelAtom);
   const [spectrumEnabled, setSpectrumEnabled] = useAtom(spectrumEnabledAtom);
   const [ahkamTags, setAhkamTags] = useAtom(ahkamTagsAtom);
+  const [warshFollowAlong, setWarshFollowAlong] = useAtom(warshFollowAlongAtom);
   const [scriptureFont, setScriptureFont] = useAtom(scriptureFontAtom);
   const [warshScriptureFont, setWarshScriptureFont] = useAtom(
     warshScriptureFontAtom
@@ -434,6 +436,27 @@ export default function SettingsPage() {
                 label={formatMessage({
                   id: 'settings.followAlongAhkam',
                   defaultMessage: 'Ahkam tags',
+                })}
+              />
+            </Row>
+
+            <Row
+              label={formatMessage({
+                id: 'settings.warshFollowAlong',
+                defaultMessage: 'Warsh follow-along (experimental)',
+              })}
+              description={formatMessage({
+                id: 'settings.warshFollowAlongDescription',
+                defaultMessage:
+                  'Off by default. Enables word-by-word tracking for audited Warsh recitations only.',
+              })}
+            >
+              <Switch
+                checked={warshFollowAlong}
+                onCheckedChange={setWarshFollowAlong}
+                label={formatMessage({
+                  id: 'settings.warshFollowAlong',
+                  defaultMessage: 'Warsh follow-along (experimental)',
                 })}
               />
             </Row>

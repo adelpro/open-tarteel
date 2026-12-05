@@ -291,6 +291,7 @@
   "about.followAlong.title": "Mitlesen",
   "about.followAlong.description": "Dieser Modus hebt das gerade rezitierte Wort hervor und färbt die Stellen der Tajweed-Regeln. Nur eine Hör- und Lernhilfe: nicht zur Korrektur der Rezitation, ohne künstliche Intelligenz und ohne Bewertung der Leistung.",
   "about.followAlong.hafs": "Es funktioniert mit Rezitationen, die Wort-Timings veröffentlichen, und nur mit Hafs an Asim. Derzeit sind das Quran Foundation und 168 MP3Quran-v4-Aufnahmen, die durch eine Stichprobe von Wort-Timings geprüft wurden. Alles andere läuft weiter, nur die Zeile erscheint nicht.",
+  "about.followAlong.warsh": "Warsh-Verfolgung ist experimentell, opt-in und standardmäßig aus, nur für geprüfte MP3Quran-v4-Rezitationen ({count}). Der Warsh-Text hat {verses} Verse und {words} Wörter aus dem King-Fahd-Mushaf. Farbige Tajweed-Regeln und ein gedrucktes Zeilenlayout gibt es für Warsh noch nicht; stattdessen wird der ganze Ayat gezeigt.",
   "settings.followAlongAvailability": "Wo die Zeile verfügbar ist",
   "settings.followAlongAvailabilityHafs": "Vorerst nur mit Hafs an Asim.",
   "settings.followAlongAvailabilityProviders": "Rezitationen von Quran Foundation und 168 MP3Quran-v4-Aufnahmen, geprüft durch eine Stichprobe von Wort-Timings.",

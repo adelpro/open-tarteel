@@ -4,6 +4,12 @@ import { useEffect, useState } from 'react';
 import { FormattedMessage } from 'react-intl';
 
 import type { QuranManifest } from '@/services/quran-text';
+import { FOLLOW_ALONG_WARSH_V4_IDS } from '@/services/reciters/follow-along-warsh-v4-ids.generated';
+
+interface WarshManifest {
+  text: { sha256: string };
+  totals: { verses: number; words: number; mapKeys: number };
+}
 
 /**
  * The mode's about block. Digests come from the shipped manifest, so they can
@@ -12,6 +18,9 @@ import type { QuranManifest } from '@/services/quran-text';
  */
 export function FollowAlongAbout() {
   const [manifest, setManifest] = useState<QuranManifest | null>(null);
+  const [warshManifest, setWarshManifest] = useState<WarshManifest | null>(
+    null
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -19,6 +28,12 @@ export function FollowAlongAbout() {
       .then((response) => (response.ok ? response.json() : null))
       .then((value: QuranManifest | null) => {
         if (!cancelled && value) setManifest(value);
+      })
+      .catch(() => undefined);
+    fetch('/data/quran/warsh/manifest.json')
+      .then((response) => (response.ok ? response.json() : null))
+      .then((value: WarshManifest | null) => {
+        if (!cancelled && value) setWarshManifest(value);
       })
       .catch(() => undefined);
     return () => {
@@ -46,6 +61,18 @@ export function FollowAlongAbout() {
         <FormattedMessage
           defaultMessage="يعمل مع التلاوات التي توفّر توقيتًا على مستوى الكلمة، وبرواية حفص عن عاصم فقط. اليوم يعني ذلك مؤسسة القرآن و168 تلاوة من MP3Quran v4 تحقّقنا من توقيت كلماتها بفحص عيّنة. وما عداها يُشغَّل عاديًا، لكن السطر لا يظهر."
           id="about.followAlong.hafs"
+        />
+      </p>
+
+      <p>
+        <FormattedMessage
+          defaultMessage="وتعمل متابعة ورش تجريبيًا، وبصورة اختيارية مغلقة افتراضيًا، لتلاوات MP3Quran v4 الموثّقة فقط ({count} تلاوات). النص القرآني لورش مكوّن من {verses} آية و{words} كلمة، من مصحف الملك فهد. لا تظهر أحكام التجويد الملونة مع ورش بعد؛ ولا يُعرض خط الآية المطبوع، بل آية كاملة."
+          id="about.followAlong.warsh"
+          values={{
+            count: FOLLOW_ALONG_WARSH_V4_IDS.size,
+            verses: warshManifest?.totals.verses ?? '…',
+            words: warshManifest?.totals.words ?? '…',
+          }}
         />
       </p>
 
@@ -86,6 +113,11 @@ export function FollowAlongAbout() {
               quran-tajweed {manifest.tajweed.commit.slice(0, 7)}:{' '}
               {manifest.tajweed.sha256}
             </li>
+            {warshManifest ? (
+              <li className="break-all">
+                King Fahd Warsh corpus: {warshManifest.text.sha256}
+              </li>
+            ) : null}
           </ul>
         ) : null}
 

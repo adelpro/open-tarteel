@@ -28,13 +28,14 @@ mode no longer draws pitch at all; see [D21](decisions.md).
   [mushaf-lines.md](mushaf-lines.md).
 - Word timings from Quran Foundation and the MP3Quran v4 recitations that pass
   the sampled word-timing probe.
-- Hafs ʿan ʿĀṣim only. Every other riwayah sees the mode disabled with a reason.
+- Hafs ʿan ʿĀṣim, plus audited Warsh ʿan Nāfiʿ recitations behind an opt-in setting. Every other riwayah sees the mode disabled with a reason.
 
 ## Non-goals
 
 - No recitation judgement, scoring, or mistake detection.
 - No full mushaf page view (only the line data is reused).
-- No timings for non-Hafs riwayat.
+- No timings for riwayat other than Hafs and the audited Warsh recitations.
+- No Warsh tajweed colours or printed Warsh line layout yet.
 - No modified or reformatted copy of the English translation (CC BY-ND).
 - No derived npm package; this ships inside Open Tarteel.
 
@@ -47,7 +48,10 @@ mode no longer draws pitch at all; see [D21](decisions.md).
 | Line layout  | Quran Foundation     | content API, pinned sha256               |
 | English      | Itqan CMS asset 9    | Al-Hilali & Khan, v1.1.1-csv.1, CC BY-ND |
 | Word timings | Quran Foundation     | 13 chapter reciters, OAuth               |
-| Word timings | MP3Quran v4          | 168 probe-verified recitations, staging  |
+| Word timings | MP3Quran v4          | 168 probe-verified Hafs recitations, staging |
+| Warsh text   | QUD normalized King Fahd corpus | pinned SHA-256, 6,214 verses / 77,425 words |
+| Warsh face   | KFGQPC Warsh Uthmanic Script | unmodified, embedded EULA shipped verbatim |
+| Warsh timings | MP3Quran v4         | 4 probe-verified `warsh_an_nafi` recitations |
 
 Hashes, URLs and licences: [data-sources.md](data-sources.md).
 
@@ -69,3 +73,8 @@ full-census audit, so no single coverage percentage is claimed for it; per-ayah
 coverage is checked again during playback. Colours mark where a rule applies,
 not whether it was applied correctly. The Quran Foundation figure ships in the
 About page and is computed from the data, never typed by hand.
+
+Warsh is opt-in and uses the ayah-line fallback only. The ten-surah probe passed
+4 of 5 `warsh_an_nafi` recitations. No Warsh tajweed colours are shown: the
+phonemizer's Warsh workstream still reports 23 verse-level blockers, so a 100%
+letter-level overlay is not claimed.
