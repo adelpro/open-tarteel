@@ -170,7 +170,7 @@ describe('followAlongBlockReason', () => {
         LinkSource.QURAN_FOUNDATION,
         moshaf('1', Riwaya.Warsh)
       )
-    ).toBe('not-hafs');
+    ).toBe('warsh-unaudited');
     expect(
       followAlongBlockReason(
         LinkSource.QURAN_FOUNDATION,

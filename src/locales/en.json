@@ -297,6 +297,7 @@
   "followAlong.disabled.notHafs": "Hafs an Asim only",
   "followAlong.disabled.noTimings": "This recitation has no timings",
   "followAlong.disabled.unaudited": "This recitation has not been verified yet",
+  "followAlong.disabled.warshUnaudited": "Warsh follow-along is off or this recitation is not verified",
   "provider.badge.noDownload": "No download",
   "provider.badge.more": "+{count}",
   "tahfeez.noTimings": "No ayah timings for this surah.",

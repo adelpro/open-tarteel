@@ -1,6 +1,8 @@
 import type { Moshaf } from '@/types';
 import { LinkSource, Riwaya } from '@/types';
 
+import { FOLLOW_ALONG_WARSH_V4_IDS } from './follow-along-warsh-v4-ids.generated';
+
 import { FOLLOW_ALONG_V4_RECITER_IDS } from './follow-along-v4-ids.generated';
 
 export { FOLLOW_ALONG_V4_RECITER_IDS } from './follow-along-v4-ids.generated';
@@ -163,13 +165,20 @@ export const FOLLOW_ALONG_EXCLUDED_IDS: ReadonlySet<string> = new Set([
  * Whether the follow-along mode can promise a word for every position.
  *
  * Word timings are the only data that can drive a per-word highlight, so the
- * provider has to publish them; Hafs is the only riwayah that has them today.
+ * provider has to publish them. Hafs uses the audited Hafs allowlist; Warsh
+ * uses a separate audited MP3Quran v4 allowlist and an explicit opt-in.
  * Audio analysability is checked separately by the UI
  * (`canUseAudioAnalyser`), because the text line and the graph have different
  * requirements.
  */
 export type FollowAlongBlock =
-  'offline' | 'provider' | 'not-hafs' | 'no-timings' | 'unaudited' | null;
+  | 'offline'
+  | 'provider'
+  | 'not-hafs'
+  | 'warsh-unaudited'
+  | 'no-timings'
+  | 'unaudited'
+  | null;
 
 /**
  * Why the mode cannot run, or null when it can. Ordered so the most basic
@@ -179,11 +188,23 @@ export type FollowAlongBlock =
 export const followAlongBlockReason = (
   source?: LinkSource | null,
   moshaf?: Pick<Moshaf, 'id' | 'riwaya' | 'hasTimings'> | null,
-  online = true
+  online = true,
+  warshEnabled = false
 ): FollowAlongBlock => {
   if (!online) return 'offline';
   if (!source || !moshaf) return 'provider';
   if (getCapabilities(source).timing !== 'word') return 'provider';
+  if (moshaf.riwaya === Riwaya.Warsh) {
+    if (
+      source !== LinkSource.MP3QURAN_V4 ||
+      !FOLLOW_ALONG_WARSH_V4_IDS.has(moshaf.id) ||
+      !warshEnabled
+    ) {
+      return 'warsh-unaudited';
+    }
+    if (moshaf.hasTimings === false) return 'no-timings';
+    return null;
+  }
   if (moshaf.riwaya !== Riwaya.Hafs) return 'not-hafs';
   if (moshaf.hasTimings === false) return 'no-timings';
   if (FOLLOW_ALONG_EXCLUDED_IDS.has(`${source}:${moshaf.id}`)) {
@@ -200,5 +221,7 @@ export const followAlongBlockReason = (
 
 export const canUseFollowAlong = (
   source?: LinkSource | null,
-  moshaf?: Pick<Moshaf, 'id' | 'riwaya' | 'hasTimings'> | null
-): boolean => followAlongBlockReason(source, moshaf, true) === null;
+  moshaf?: Pick<Moshaf, 'id' | 'riwaya' | 'hasTimings'> | null,
+  warshEnabled = false
+): boolean =>
+  followAlongBlockReason(source, moshaf, true, warshEnabled) === null;

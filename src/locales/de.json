@@ -277,6 +277,7 @@
   "followAlong.disabled.notHafs": "Nur Hafs an Asim",
   "followAlong.disabled.noTimings": "Diese Rezitation hat keine Timings",
   "followAlong.disabled.unaudited": "Diese Rezitation ist noch nicht geprüft",
+  "followAlong.disabled.warshUnaudited": "Warsh-Follow-along ist aus oder diese Rezitation ist nicht geprüft",
   "provider.badge.noDownload": "Kein Download",
   "provider.badge.more": "+{count}",
   "tahfeez.noTimings": "Für diese Sure sind keine Zeitangaben verfügbar.",

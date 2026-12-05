@@ -298,6 +298,7 @@
   "followAlong.disabled.notHafs": "متاح برواية حفص عن عاصم فقط",
   "followAlong.disabled.noTimings": "هذه التلاوة بلا توقيت",
   "followAlong.disabled.unaudited": "هذه التلاوة لم يتم التحقق منها بعد",
+  "followAlong.disabled.warshUnaudited": "تتبّع ورش غير مفعّل أو أن هذه التلاوة لم تُتحقق",
   "provider.badge.noDownload": "لا يدعم التحميل",
   "provider.badge.more": "+{count}",
   "tahfeez.noTimings": "لا تتوفر توقيتات الآيات لهذه السورة.",

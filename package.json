@@ -42,6 +42,7 @@
     "data:fetch:layout": "node scripts/quran-data/fetch-mushaf-layout.mjs",
     "data:fetch:warsh": "node scripts/quran-data/fetch-warsh-text.mjs",
     "data:check:warsh": "node scripts/quran-data/fetch-warsh-text.mjs --check",
+    "data:probe:warsh": "node scripts/probe-warsh-v4.mjs",
     "data:verify": "node scripts/quran-data/verify.mjs",
     "dev": "next dev",
     "dev:inspect": "cross-env NODE_OPTIONS='--inspect' next dev",
