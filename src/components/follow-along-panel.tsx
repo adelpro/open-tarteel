@@ -31,9 +31,10 @@ import {
 } from '@/services/mushaf-lines';
 import { loadSurah, type SurahData } from '@/services/quran-text';
 import { ayahWordChars, ruleGroupsForWord } from '@/services/quran-text/rules';
+import { resolveWarshAyah, type WarshAyahMap } from '@/services/quran-text/warsh';
 import type { AyahTiming, WordTiming } from '@/services/timings';
 import { groupByAyah, repairAyah } from '@/services/timings/word-timings';
-import type { LinkSource, Riwaya } from '@/types';
+import { type LinkSource, Riwaya } from '@/types';
 import { cn } from '@/utils';
 
 export interface FollowAlongPanelProps {
@@ -80,20 +81,26 @@ export function FollowAlongPanel({
     timings: AyahTiming[];
     words: WordTiming[];
     lines: SurahLines | null;
+    warshMap: WarshAyahMap | null;
   } | null>(null);
   const [active, setActive] = useState<{
     ayah: number;
+    providerAyah: number;
     stored: number | null;
     fallback: boolean;
-  }>({ ayah: 1, stored: null, fallback: false });
+  }>({ ayah: 1, providerAyah: 1, stored: null, fallback: false });
 
   useEffect(() => {
     const controller = new AbortController();
     setStatus('loading');
     setData(null);
 
+    const isWarsh = riwaya === Riwaya.Warsh;
     Promise.all([
-      loadSurah(surah, { signal: controller.signal }),
+      loadSurah(surah, {
+        signal: controller.signal,
+        ...(isWarsh ? { basePath: '/data/quran/warsh' } : {}),
+      }),
       fetch(
         `/api/timings/${encodeURIComponent(source)}/${encodeURIComponent(
           moshafId
@@ -104,11 +111,23 @@ export function FollowAlongPanel({
           ? (response.json() as Promise<TimingBody>)
           : Promise.reject(new Error(`timings ${response.status}`))
       ),
-      // The printed layout is an enhancement; a missing file falls back to the
-      // ayah line instead of blanking the panel.
-      loadSurahLines(surah, { signal: controller.signal }).catch(() => null),
+      // The printed layout is Hafs-only; Warsh uses the ayah fallback.
+      isWarsh
+        ? Promise.resolve(null)
+        : loadSurahLines(surah, { signal: controller.signal }).catch(
+            () => null
+          ),
+      isWarsh
+        ? fetch('/data/quran/warsh/ayah-map.json', {
+            signal: controller.signal,
+          }).then((response) =>
+            response.ok
+              ? (response.json() as Promise<WarshAyahMap>)
+              : Promise.reject(new Error(`ayah map ${response.status}`))
+          )
+        : Promise.resolve(null),
     ])
-      .then(([surahData, timingBody, lines]) => {
+      .then(([surahData, timingBody, lines, warshMap]) => {
         if (controller.signal.aborted) return;
         const words = timingBody.words ?? [];
         setData({
@@ -116,29 +135,38 @@ export function FollowAlongPanel({
           timings: timingBody.timings ?? [],
           words,
           lines,
+          warshMap,
         });
         setStatus(words.length > 0 ? 'ready' : 'empty');
-        setActive({ ayah: 1, stored: null, fallback: false });
+        setActive({ ayah: 1, providerAyah: 1, stored: null, fallback: false });
       })
       .catch(() => {
         if (!controller.signal.aborted) setStatus('error');
       });
 
     return () => controller.abort();
-  }, [source, moshafId, surah]);
+  }, [source, moshafId, surah, riwaya]);
 
   const repaired = useMemo(() => {
     const map = new Map<number, ReturnType<typeof repairAyah>>();
     if (!data) return map;
 
-    for (const [ayah, rows] of groupByAyah(data.words)) {
-      const ayahData = data.surah.ayahs[ayah - 1];
+    for (const [providerAyah, rows] of groupByAyah(data.words)) {
+      const verse =
+        data.warshMap && riwaya === Riwaya.Warsh
+          ? resolveWarshAyah(data.warshMap, surah, providerAyah)
+          : providerAyah;
+      if (verse == null) continue;
+      const ayahData = data.surah.ayahs[verse - 1];
       if (!ayahData) continue;
       // Providers count words after the basmala, so the reference count is w-b.
-      map.set(ayah, repairAyah(rows, Math.max(0, ayahData.w - ayahData.b)));
+      map.set(
+        providerAyah,
+        repairAyah(rows, Math.max(0, ayahData.w - ayahData.b))
+      );
     }
     return map;
-  }, [data]);
+  }, [data, riwaya, surah]);
 
   useEffect(() => {
     if (!audio || !data || repaired.size === 0) return;
@@ -150,11 +178,17 @@ export function FollowAlongPanel({
 
       const timeMs = audio.currentTime * 1000;
       const positionMs = timeMs + wordAnticipation;
-      const ayah = ayahAt(data.timings, positionMs) ?? 1;
+      const providerAyah = ayahAt(data.timings, positionMs) ?? 1;
+      const isWarsh = riwaya === Riwaya.Warsh;
+      const ayah =
+        isWarsh && data.warshMap
+          ? resolveWarshAyah(data.warshMap, surah, providerAyah)
+          : providerAyah;
+      if (ayah == null) return;
       const ayahData = data.surah.ayahs[ayah - 1];
       if (!ayahData) return;
 
-      const repairedAyah = repaired.get(ayah);
+      const repairedAyah = repaired.get(providerAyah);
       const fallback = repairedAyah?.fallback ?? true;
       const providerWord =
         repairedAyah && !fallback
@@ -165,9 +199,10 @@ export function FollowAlongPanel({
           ? null
           : providerWordToStored(
               source,
-              `${surah}:${ayah}`,
+              `${surah}:${providerAyah}`,
               ayahData.b,
-              providerWord
+              providerWord,
+              !isWarsh
             );
 
       setActive((current) => {
@@ -175,18 +210,19 @@ export function FollowAlongPanel({
           stored == null && current.ayah === ayah ? current.stored : stored;
         if (
           current.ayah === ayah &&
+          current.providerAyah === providerAyah &&
           current.stored === held &&
           current.fallback === fallback
         ) {
           return current;
         }
-        return { ayah, stored: held, fallback };
+        return { ayah, providerAyah, stored: held, fallback };
       });
     };
 
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [audio, data, repaired, source, surah, wordAnticipation]);
+  }, [audio, data, repaired, riwaya, source, surah, wordAnticipation]);
 
   const lineIndex = useMemo(
     () => (data?.lines ? indexLines(data.lines) : null),
@@ -289,7 +325,7 @@ export function FollowAlongPanel({
             scriptureFont={scriptureFont}
             ariaLabel={ariaLabel}
           />
-          {showAhkam ? (
+          {showAhkam && riwaya !== Riwaya.Warsh ? (
             <div className="mt-2">
               <AhkamRuleKey
                 activeGroups={activeGroups}

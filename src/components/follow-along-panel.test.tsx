@@ -81,6 +81,58 @@ const stubTimings = (words: number) =>
   );
 
 describe('FollowAlongPanel', () => {
+  it('renders Warsh text with the Warsh face and no ahkam key', async () => {
+    fixtures.surah = {
+      surah: 2,
+      ayahs: [
+        { t: 'اِ۬لْحَمْدُ لِلهِ رَبِّ', w: 3, b: 0, r: [] },
+      ],
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: string | URL) => {
+        if (String(input).includes('ayah-map')) {
+          return {
+            ok: true,
+            json: async () => ({ schema: 1, mapping: { '2:1': 1 } }),
+          };
+        }
+        return {
+          ok: true,
+          json: async () => ({
+            timings: [{ ayah: 1, startMs: 0, endMs: 4000 }],
+            words: [1, 2, 3].map((word) => ({
+              ayah: 1,
+              word,
+              startMs: (word - 1) * 1000,
+              endMs: word * 1000,
+            })),
+          }),
+        };
+      })
+    );
+    const store = createStore();
+    store.set(ahkamTagsAtom, true);
+    render(
+      <IntlProvider locale="ar" messages={{}}>
+        <Provider store={store}>
+          <FollowAlongPanel
+            audio={null}
+            source={'mp3quran-v4' as never}
+            moshafId="14"
+            surah={2}
+            riwaya={Riwaya.Warsh}
+          />
+        </Provider>
+      </IntlProvider>
+    );
+
+    const line = await screen.findByLabelText('Ayah 1');
+    expect(line).toHaveAttribute('data-scripture-font', 'warsh');
+    expect(line.textContent).toContain('اِ۬لْحَمْدُ');
+    expect(screen.queryByRole('list', { name: /أحكام/ })).toBeNull();
+  });
+
   it('renders the printed line across two ayat', async () => {
     fixtures.surah = {
       surah: 2,

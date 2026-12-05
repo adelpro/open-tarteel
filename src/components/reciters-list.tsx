@@ -30,6 +30,7 @@ import {
   enabledSourcesAtom,
   reciterListPinnedAtom,
   selectedReciterAtom,
+  warshFollowAlongAtom,
 } from '@/jotai/atom';
 import {
   canDownload,
@@ -75,6 +76,7 @@ export default function RecitersList({ isOpen, setIsOpen }: Props) {
   const { reciters, loading, error } = useReciters();
   const { isReciterDownloaded, records } = useOfflineDownload();
   const enabledSources = useAtomValue(enabledSourcesAtom);
+  const warshFollowAlong = useAtomValue(warshFollowAlongAtom);
   const recitersBySource = useMemo(
     () =>
       reciters.filter((r) =>
@@ -155,7 +157,9 @@ export default function RecitersList({ isOpen, setIsOpen }: Props) {
       result = result.filter((r) => canDownload(r.source));
     }
     if (showFollowAlongOnly) {
-      result = result.filter((r) => canUseFollowAlong(r.source, r.moshaf));
+      result = result.filter((r) =>
+        canUseFollowAlong(r.source, r.moshaf, warshFollowAlong)
+      );
     }
     return result;
   }, [
@@ -166,6 +170,7 @@ export default function RecitersList({ isOpen, setIsOpen }: Props) {
     isReciterDownloaded,
     showDownloadableOnly,
     showFollowAlongOnly,
+    warshFollowAlong,
   ]);
 
   // A filter change starts the list from the top again.

@@ -19,6 +19,7 @@ import {
   spectrumEnabledAtom,
   visualizerModelAtom,
   volumeAtom,
+  warshFollowAlongAtom,
 } from '@/jotai/atom';
 import { followAlongBlockReason } from '@/services/reciters/capabilities';
 import { isFollowAlongEnabled } from '@/services/reciters/flags';
@@ -65,6 +66,7 @@ export default function Player({ playlist, initialTrackIndex = 0 }: Props) {
   const visualizerModel = useAtomValue(visualizerModelAtom);
   const spectrumEnabled = useAtomValue(spectrumEnabledAtom);
   const followAlongLine = useAtomValue(followAlongLineAtom);
+  const warshFollowAlong = useAtomValue(warshFollowAlongAtom);
   const activeMode = useAtomValue(playerModeAtom);
   const selectedReciter = useAtomValue(selectedReciterAtom);
   const previousTrackRef = useRef<number | undefined>(undefined);
@@ -87,7 +89,8 @@ export default function Player({ playlist, initialTrackIndex = 0 }: Props) {
       ? followAlongBlockReason(
           selectedReciter.source,
           selectedReciter.moshaf,
-          isOnline
+          isOnline,
+          warshFollowAlong
         )
       : null;
   const { isTrackCached } = useOfflineDownload();
@@ -393,6 +396,7 @@ export default function Player({ playlist, initialTrackIndex = 0 }: Props) {
                   reason: formatMessage({
                     id: `followAlong.disabled.${followAlongBlock
                       .replace('not-hafs', 'notHafs')
+                      .replace('warsh-unaudited', 'warshUnaudited')
                       .replace('no-timings', 'noTimings')}`,
                     defaultMessage: 'Not available',
                   }),

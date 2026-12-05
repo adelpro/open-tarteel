@@ -221,6 +221,8 @@
   "settings.followAlongLineOff": "Hidden. The line is not drawn.",
   "settings.followAlongAhkam": "Ahkam tags",
   "settings.followAlongAhkamDescription": "Marks the rule that applies to each word of the ayah: madd, ghunnah, qalqalah, idgham, ikhfa or iqlab. Only rules the bundled dataset annotates.",
+  "settings.warshFollowAlong": "Warsh follow-along (experimental)",
+  "settings.warshFollowAlongDescription": "Off by default. Enables word-by-word tracking for audited Warsh recitations only.",
   "settings.followAlongAhkamDisabled": "Turn the Quran line on first: the marks annotate it.",
   "settings.scriptureFont": "Hafs mushaf font",
   "settings.scriptureFontDescription": "The face used for Hafs follow-along. DigitalKhatt is the printed Madinah look; Amiri is the reference Naskh.",

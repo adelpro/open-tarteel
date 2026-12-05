@@ -173,6 +173,13 @@ export const followAlongLineAtom = createAtomWithStorage<boolean>(
   { getOnInit: true }
 );
 
+/** Warsh follow-along is experimental and off until the reader opts in. */
+export const warshFollowAlongAtom = createAtomWithStorage<boolean>(
+  'warsh-follow-along',
+  false,
+  { getOnInit: true }
+);
+
 /** The face used for the Hafs follow-along line. Persisted reading preference. */
 export const scriptureFontAtom = createAtomWithStorage<ScriptureFont>(
   'scripture-font',

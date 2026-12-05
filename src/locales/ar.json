@@ -221,6 +221,8 @@
   "settings.followAlongLineOff": "مخفي. لا يُرسم السطر.",
   "settings.followAlongAhkam": "وسوم الأحكام",
   "settings.followAlongAhkamDescription": "يضع علامة على الحكم في كل كلمة من الآية: مد، غنة، قلقلة، إدغام، إخفاء، إقلاب. فقط الأحكام التي توفّرها بيانات التجويد المرفقة.",
+  "settings.warshFollowAlong": "تتبّع ورش (تجريبي)",
+  "settings.warshFollowAlongDescription": " غير مفعّل افتراضيًا. يتيح متابعة الكلمة بالكلمة للتلاوات الموثّقة برواية ورش فقط.",
   "settings.followAlongAhkamDisabled": "فعّل السطر القرآني أولًا: العلامات تشرحه.",
   "settings.scriptureFont": "خط مصحف حفص",
   "settings.scriptureFontDescription": "الخط المستخدم لتتبّع تلاوة حفص. DigitalKhatt هو شكل مصحف المدينة المطبوع، وAmiri خط النسخ المرجعي.",

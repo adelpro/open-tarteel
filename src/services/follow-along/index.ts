@@ -71,10 +71,11 @@ export function providerWordToStored(
   source: LinkSource,
   ayahKey: string,
   basmalaWords: number,
-  providerWord: number
+  providerWord: number,
+  applyV4Shifts = true
 ): number {
   const mapped =
-    source === LinkSource.MP3QURAN_V4
+    source === LinkSource.MP3QURAN_V4 && applyV4Shifts
       ? storedFromMp3quranV4(ayahKey, providerWord)
       : providerWord;
   return mapped + basmalaWords;

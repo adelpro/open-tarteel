@@ -221,6 +221,8 @@
   "settings.followAlongLineOff": "Ausgeblendet. Die Zeile wird nicht gezeichnet.",
   "settings.followAlongAhkam": "Ahkam-Tags",
   "settings.followAlongAhkamDescription": "Markiert die Regel für jedes Wort des Ayat: Madd, Ghunnah, Qalqalah, Idgham, Ikhfa oder Iqlab. Nur Regeln, die der mitgelieferte Datensatz annotiert.",
+  "settings.warshFollowAlong": "Warsh-Follow-along (experimentell)",
+  "settings.warshFollowAlongDescription": "Standardmäßig aus. Aktiviert Wort-für-Wort-Verfolgung nur für geprüfte Warsh-Rezitationen.",
   "settings.followAlongAhkamDisabled": "Schalte zuerst die Koranzeile ein: die Marken kommentieren sie.",
   "settings.scriptureFont": "Hafs-Mushaf-Schrift",
   "settings.scriptureFontDescription": "Die Schrift für Hafs-Follow-along. DigitalKhatt ist die gedruckte Madina-Optik; Amiri ist die referenzielle Naskh.",
