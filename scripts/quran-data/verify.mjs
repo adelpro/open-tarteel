@@ -14,8 +14,11 @@ import { dirname, join } from 'node:path';
 import {
   EXPECTED,
   EXPECTED_LAYOUT,
+  EXPECTED_WARSH,
   LAYOUT_OUTPUT_DIR,
   OUTPUT_DIR,
+  WARSH_OUTPUT_DIR,
+  WARSH_TEXT,
 } from './sources.mjs';
 
 const sha256 = (value) => createHash('sha256').update(value).digest('hex');
@@ -227,6 +230,115 @@ check('layout markers', layoutMarkers, EXPECTED_LAYOUT.markers);
 check('layout word refs', seenLineWords.size, EXPECTED_LAYOUT.words);
 check('layout marker refs', seenLineMarkers.size, EXPECTED_LAYOUT.markers);
 
+/* Warsh text bundle, ayah map and the committed Warsh face. */
+const warshManifest = JSON.parse(
+  await readFile(join(WARSH_OUTPUT_DIR, 'manifest.json'), 'utf8')
+);
+check('warsh source digest', warshManifest.text.sha256, WARSH_TEXT.sha256);
+check('warsh files', warshManifest.files.length, 114);
+check('warsh verses', warshManifest.totals.verses, EXPECTED_WARSH.verses);
+check('warsh words', warshManifest.totals.words, EXPECTED_WARSH.words);
+check('warsh map keys', warshManifest.totals.mapKeys, EXPECTED_WARSH.mapKeys);
+check('warsh basmala words', warshManifest.totals.basmalaWords, 0);
+
+const warshCorpus = [];
+let warshVerses = 0;
+let warshWords = 0;
+for (const file of warshManifest.files) {
+  const payload = await readFile(join(WARSH_OUTPUT_DIR, `${file.surah}.json`));
+  check(`warsh file ${file.surah} digest`, sha256(payload), file.sha256);
+  const data = JSON.parse(payload.toString('utf8'));
+  check(`warsh file ${file.surah} surah`, data.surah, file.surah);
+  check(`warsh file ${file.surah} verses`, data.ayahs.length, file.ayahs);
+  for (const ayah of data.ayahs) {
+    check(`warsh ${file.surah}: b`, ayah.b, 0);
+    check(`warsh ${file.surah}: r`, ayah.r.length, 0);
+    check(`warsh ${file.surah}: w`, ayah.w, wordSpans(ayah.t).length);
+    warshCorpus.push(ayah.t);
+    warshWords += ayah.w;
+    warshVerses++;
+  }
+}
+check('warsh corpus digest', sha256(warshCorpus.join('\n')), warshManifest.corpusSha256);
+check('warsh counted verses', warshVerses, EXPECTED_WARSH.verses);
+check('warsh counted words', warshWords, EXPECTED_WARSH.words);
+
+const ayahMap = JSON.parse(
+  await readFile(join(WARSH_OUTPUT_DIR, 'ayah-map.json'), 'utf8')
+);
+check('warsh map schema', ayahMap.schema, 1);
+check('warsh map size', Object.keys(ayahMap.mapping).length, EXPECTED_WARSH.mapKeys);
+for (const [key, value] of Object.entries(ayahMap.mapping)) {
+  const ayah = Number(key.split(':')[1]);
+  if (value !== ayah) failures.push(`warsh map ${key}: expected ${ayah}, got ${value}`);
+}
+
+/* Minimal TrueType cmap reader: format 4 and format 12 coverage. */
+const fontCodepoints = (buffer) => {
+  const tables = buffer.readUInt16BE(4);
+  let cmap = -1;
+  for (let i = 0; i < tables; i++) {
+    const at = 12 + i * 16;
+    if (buffer.toString('latin1', at, at + 4) === 'cmap') {
+      cmap = buffer.readUInt32BE(at + 8);
+      break;
+    }
+  }
+  if (cmap < 0) throw new Error('KFGQPC Warsh: no cmap table');
+  const count = buffer.readUInt16BE(cmap + 2);
+  let sub = -1;
+  for (let i = 0; i < count; i++) {
+    const at = cmap + 4 + i * 8;
+    const offset = cmap + buffer.readUInt32BE(at + 4);
+    const format = buffer.readUInt16BE(offset);
+    if (format === 4 || format === 12) {
+      sub = offset;
+      if (format === 12) break;
+    }
+  }
+  if (sub < 0) throw new Error('KFGQPC Warsh: no supported cmap subtable');
+  const points = new Set();
+  const format = buffer.readUInt16BE(sub);
+  if (format === 4) {
+    const segments = buffer.readUInt16BE(sub + 6) / 2;
+    const ends = sub + 14;
+    const starts = ends + segments * 2 + 2;
+    for (let i = 0; i < segments; i++) {
+      const end = buffer.readUInt16BE(ends + i * 2);
+      const start = buffer.readUInt16BE(starts + i * 2);
+      if (end === 0xffff) continue;
+      for (let code = start; code <= end; code++) points.add(code);
+    }
+  } else {
+    const groups = buffer.readUInt32BE(sub + 12);
+    for (let i = 0; i < groups; i++) {
+      const at = sub + 16 + i * 12;
+      const start = buffer.readUInt32BE(at);
+      const end = buffer.readUInt32BE(at + 4);
+      for (let code = start; code <= end; code++) points.add(code);
+    }
+  }
+  return points;
+};
+
+const warshFont = fontCodepoints(
+  await readFile('public/fonts/kfgqpc-warsh.ttf')
+);
+const warshSource = JSON.parse(
+  await readFile(WARSH_TEXT.path, 'utf8')
+);
+const used = new Set();
+for (const record of Object.values(warshSource)) {
+  for (const char of record.text) used.add(char.codePointAt(0));
+}
+const uncovered = [...used].filter((code) => !warshFont.has(code));
+if (uncovered.length > 0) {
+  failures.push(
+    `KFGQPC Warsh font missing ${uncovered.length} codepoint(s): ` +
+      uncovered.slice(0, 10).map((code) => `U+${code.toString(16).toUpperCase()}`).join(', ')
+  );
+}
+
 if (failures.length > 0) {
   console.error(`verify failed with ${failures.length} problem(s):`);
   for (const failure of failures.slice(0, 20)) console.error(`  ${failure}`);
@@ -240,4 +352,8 @@ console.log(
 console.log(
   `ok: ${layoutLines} printed lines, ${layoutWords} word refs, ` +
     `${layoutMarkers} markers, ${layoutManifest.files.length} files`
+);
+console.log(
+  `ok: Warsh ${warshVerses} verses, ${warshWords} words, ` +
+    `${warshManifest.totals.mapKeys} map keys, ${used.size} font codepoints covered`
 );

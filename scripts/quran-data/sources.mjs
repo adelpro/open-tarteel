@@ -58,3 +58,26 @@ export const EXPECTED_LAYOUT = {
 };
 
 export const LAYOUT_OUTPUT_DIR = 'public/data/mushaf/lines';
+
+/**
+ * QUD phonemizer normalized King Fahd Warsh word corpus: 6,214 verses and
+ * 77,425 words, with no basmala inside ayah 1. Fetched by
+ * `yarn data:fetch:warsh`; the digest is pinned so an edit stops the build.
+ */
+export const WARSH_TEXT = {
+  id: 'warsh-text',
+  url: 'https://api.github.com/repos/QUD-Technologies/quranic-phonemizer/git/blobs/bf2da89a116deed3caf32b8a62f085b1252e945d',
+  sha256: 'c65267308a52de126376c0fa9a3e1e04532e090c7eb578cc3d78c074f4b4302d',
+  path: 'data/sources/warsh-text.json',
+};
+
+export const EXPECTED_WARSH = {
+  verses: 6214,
+  words: 77425,
+  mapKeys: 6214,
+  basmalaWords: 0,
+  // MP3Quran v4 timings have one extra split word in these two verses.
+  timingExceptions: ['27:20', '36:21'],
+};
+
+export const WARSH_OUTPUT_DIR = 'public/data/quran/warsh';

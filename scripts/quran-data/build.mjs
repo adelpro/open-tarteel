@@ -17,6 +17,7 @@ import { createHash } from 'node:crypto';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
+import { buildWarsh } from './build-warsh.mjs';
 import {
   DATA_VERSION,
   EXPECTED,
@@ -318,6 +319,7 @@ const main = async () => {
     }
   }
 
+  const warsh = await buildWarsh();
   const layout = await buildLayout();
   await rm(dirname(LAYOUT_OUTPUT_DIR), { recursive: true, force: true });
   await mkdir(LAYOUT_OUTPUT_DIR, { recursive: true });
@@ -373,6 +375,11 @@ const main = async () => {
       `${layout.manifest.totals.words} words, ` +
       `${layout.manifest.totals.markers} markers across ` +
       `${layout.manifest.files.length} files`
+  );
+  console.log(
+    `built Warsh ${warsh.manifest.totals.verses} verses, ` +
+      `${warsh.manifest.totals.words} words, ` +
+      `${warsh.manifest.totals.mapKeys} map keys`
   );
 };
 
