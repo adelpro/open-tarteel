@@ -377,6 +377,7 @@ export default function Player({ playlist, initialTrackIndex = 0 }: Props) {
               source={selectedReciter.source}
               moshafId={selectedReciter.moshaf.id}
               surah={currentTrack + 1}
+              riwaya={selectedReciter.moshaf.riwaya}
             />
           ) : isFollowAlongEnabled() &&
             followAlongLine &&

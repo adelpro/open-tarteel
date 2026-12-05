@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ahkamTagsAtom } from '@/jotai/atom';
 import { loadSurahLines } from '@/services/mushaf-lines';
 import type { AyahData, SurahData } from '@/services/quran-text/types';
+import { Riwaya } from '@/types';
 
 import { FollowAlongPanel } from './follow-along-panel';
 
@@ -51,6 +52,7 @@ const renderPanel = (ahkamTags = true) => {
           source={'quran-foundation' as never}
           moshafId="1"
           surah={112}
+          riwaya={Riwaya.Hafs}
         />
       </Provider>
     </IntlProvider>

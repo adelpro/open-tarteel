@@ -173,7 +173,7 @@ export const followAlongLineAtom = createAtomWithStorage<boolean>(
   { getOnInit: true }
 );
 
-/** The face used for the follow-along line. Persisted reading preference. */
+/** The face used for the Hafs follow-along line. Persisted reading preference. */
 export const scriptureFontAtom = createAtomWithStorage<ScriptureFont>(
   'scripture-font',
   'digitalkhatt',
@@ -181,6 +181,17 @@ export const scriptureFontAtom = createAtomWithStorage<ScriptureFont>(
     getOnInit: true,
     validate: (value): value is ScriptureFont =>
       value === 'amiri' || value === 'digitalkhatt',
+  }
+);
+
+/** The face used for the Warsh follow-along line. Persisted reading preference. */
+export const warshScriptureFontAtom = createAtomWithStorage<ScriptureFont>(
+  'warsh-scripture-font',
+  'warsh',
+  {
+    getOnInit: true,
+    validate: (value): value is ScriptureFont =>
+      value === 'amiri' || value === 'warsh',
   }
 );
 

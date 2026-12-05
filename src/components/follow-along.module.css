@@ -10,6 +10,12 @@
   font-display: swap;
 }
 
+@font-face {
+  font-family: 'KFGQPC Warsh';
+  src: url('/fonts/kfgqpc-warsh.ttf') format('truetype');
+  font-display: swap;
+}
+
 .line {
   display: flex;
   flex-wrap: wrap;
@@ -37,6 +43,13 @@
   font-family:
     'DigitalKhatt Madina', var(--font-amiri), 'Scheherazade New',
     'Noto Naskh Arabic', serif;
+  line-height: 1.8;
+}
+
+.line[data-scripture-font='warsh'] {
+  font-family:
+    'KFGQPC Warsh', var(--font-amiri), 'Scheherazade New', 'Noto Naskh Arabic',
+    serif;
   line-height: 1.8;
 }
 

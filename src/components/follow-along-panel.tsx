@@ -6,10 +6,14 @@ import { useIntl } from 'react-intl';
 
 import { AhkamRuleKey } from '@/components/ahkam-rule-key';
 import { QuranLine, type QuranLineWord } from '@/components/quran-line';
-import { SCRIPTURE_FONT_METRICS } from '@/constants/scripture-font';
+import {
+  fontForRiwaya,
+  SCRIPTURE_FONT_METRICS,
+} from '@/constants/scripture-font';
 import {
   ahkamTagsAtom,
   scriptureFontAtom,
+  warshScriptureFontAtom,
   wordAnticipationAtom,
 } from '@/jotai/atom';
 import {
@@ -29,7 +33,7 @@ import { loadSurah, type SurahData } from '@/services/quran-text';
 import { ayahWordChars, ruleGroupsForWord } from '@/services/quran-text/rules';
 import type { AyahTiming, WordTiming } from '@/services/timings';
 import { groupByAyah, repairAyah } from '@/services/timings/word-timings';
-import type { LinkSource } from '@/types';
+import type { LinkSource, Riwaya } from '@/types';
 import { cn } from '@/utils';
 
 export interface FollowAlongPanelProps {
@@ -39,6 +43,7 @@ export interface FollowAlongPanelProps {
   moshafId: string;
   /** 1-based surah number. */
   surah: number;
+  riwaya: Riwaya;
   className?: string;
 }
 
@@ -59,11 +64,14 @@ export function FollowAlongPanel({
   source,
   moshafId,
   surah,
+  riwaya,
   className,
 }: FollowAlongPanelProps) {
   const { formatMessage, locale } = useIntl();
   const showAhkam = useAtomValue(ahkamTagsAtom);
-  const scriptureFont = useAtomValue(scriptureFontAtom);
+  const hafsFont = useAtomValue(scriptureFontAtom);
+  const warshFont = useAtomValue(warshScriptureFontAtom);
+  const scriptureFont = fontForRiwaya(riwaya, hafsFont, warshFont);
   const wordAnticipation = useAtomValue(wordAnticipationAtom);
   const metrics = SCRIPTURE_FONT_METRICS[scriptureFont];
   const [status, setStatus] = useState<Status>('loading');

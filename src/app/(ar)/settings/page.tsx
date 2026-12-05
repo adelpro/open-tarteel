@@ -25,6 +25,7 @@ import {
   scriptureFontAtom,
   spectrumEnabledAtom,
   visualizerModelAtom,
+  warshScriptureFontAtom,
   wordAnticipationAtom,
 } from '@/jotai/atom';
 import { type OfflineMode, offlineModeAtom } from '@/jotai/offline-mode';
@@ -92,12 +93,17 @@ export default function SettingsPage() {
   const [spectrumEnabled, setSpectrumEnabled] = useAtom(spectrumEnabledAtom);
   const [ahkamTags, setAhkamTags] = useAtom(ahkamTagsAtom);
   const [scriptureFont, setScriptureFont] = useAtom(scriptureFontAtom);
+  const [warshScriptureFont, setWarshScriptureFont] = useAtom(
+    warshScriptureFontAtom
+  );
   const [wordAnticipation, setWordAnticipation] = useAtom(wordAnticipationAtom);
 
   // The settings route is prerendered, so the atoms can be read before the
   // persisted value is available. Keep the control state local and load it on
   // mount; the atoms are still updated for the player.
   const [fontChoice, setFontChoice] = useState<ScriptureFont>(scriptureFont);
+  const [warshFontChoice, setWarshFontChoice] =
+    useState<ScriptureFont>(warshScriptureFont);
   const [leadChoice, setLeadChoice] =
     useState<WordAnticipationMs>(wordAnticipation);
   const [mounted, setMounted] = useState(false);
@@ -118,6 +124,19 @@ export default function SettingsPage() {
       }
     }
 
+    const rawWarshFont = localStorage.getItem('warsh-scripture-font');
+    if (rawWarshFont) {
+      try {
+        const stored: unknown = JSON.parse(rawWarshFont);
+        if (stored === 'amiri' || stored === 'warsh') {
+          setWarshFontChoice(stored);
+          setWarshScriptureFont(stored);
+        }
+      } catch {
+        // Ignore corrupt storage; the atom's own guard does the same.
+      }
+    }
+
     const rawLead = localStorage.getItem('word-anticipation');
     if (rawLead !== null) {
       const stored = Number(rawLead);
@@ -126,11 +145,16 @@ export default function SettingsPage() {
         setWordAnticipation(stored);
       }
     }
-  }, [setScriptureFont, setWordAnticipation]);
+  }, [setScriptureFont, setWarshScriptureFont, setWordAnticipation]);
 
   const chooseFont = (value: ScriptureFont) => {
     setFontChoice(value);
     setScriptureFont(value);
+  };
+
+  const chooseWarshFont = (value: ScriptureFont) => {
+    setWarshFontChoice(value);
+    setWarshScriptureFont(value);
   };
 
   const chooseLead = (value: WordAnticipationMs) => {
@@ -418,14 +442,14 @@ export default function SettingsPage() {
               <p className="text-[15px] font-bold text-ink">
                 {formatMessage({
                   id: 'settings.scriptureFont',
-                  defaultMessage: 'Mushaf font',
+                  defaultMessage: 'Hafs mushaf font',
                 })}
               </p>
               <p className="mt-0.5 text-[13px] leading-5 text-ink-muted">
                 {formatMessage({
                   id: 'settings.scriptureFontDescription',
                   defaultMessage:
-                    'The face used for the follow-along line. DigitalKhatt is the printed Madinah look; Amiri is the reference Naskh.',
+                    'The face used for Hafs follow-along. DigitalKhatt is the printed Madinah look; Amiri is the reference Naskh.',
                 })}
               </p>
               {mounted ? (
@@ -435,7 +459,7 @@ export default function SettingsPage() {
                   onChange={chooseFont}
                   label={formatMessage({
                     id: 'settings.scriptureFont',
-                    defaultMessage: 'Mushaf font',
+                    defaultMessage: 'Hafs mushaf font',
                   })}
                   options={[
                     {
@@ -443,6 +467,54 @@ export default function SettingsPage() {
                       label: formatMessage({
                         id: 'settings.scriptureFontDigitalKhatt',
                         defaultMessage: 'DigitalKhatt',
+                      }),
+                    },
+                    {
+                      value: 'amiri',
+                      label: formatMessage({
+                        id: 'settings.scriptureFontAmiri',
+                        defaultMessage: 'Amiri',
+                      }),
+                    },
+                  ]}
+                />
+              ) : (
+                <div
+                  className="mt-3 h-11 rounded-control bg-surface-sunken"
+                  aria-hidden="true"
+                />
+              )}
+            </div>
+
+            <div className="p-4">
+              <p className="text-[15px] font-bold text-ink">
+                {formatMessage({
+                  id: 'settings.warshScriptureFont',
+                  defaultMessage: 'Warsh mushaf font',
+                })}
+              </p>
+              <p className="mt-0.5 text-[13px] leading-5 text-ink-muted">
+                {formatMessage({
+                  id: 'settings.warshScriptureFontDescription',
+                  defaultMessage:
+                    'The face used for Warsh follow-along. KFGQPC Warsh is the printed Warsh look; Amiri is the reference Naskh.',
+                })}
+              </p>
+              {mounted ? (
+                <Segmented<ScriptureFont>
+                  className="mt-3"
+                  value={warshFontChoice}
+                  onChange={chooseWarshFont}
+                  label={formatMessage({
+                    id: 'settings.warshScriptureFont',
+                    defaultMessage: 'Warsh mushaf font',
+                  })}
+                  options={[
+                    {
+                      value: 'warsh',
+                      label: formatMessage({
+                        id: 'settings.warshScriptureFontKfgqpc',
+                        defaultMessage: 'KFGQPC Warsh',
                       }),
                     },
                     {
