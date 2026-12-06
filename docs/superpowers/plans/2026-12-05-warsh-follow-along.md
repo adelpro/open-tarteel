@@ -35,11 +35,13 @@
 ### Task 1: Warsh faces and the riwaya-aware font selector
 
 **Files:**
+
 - Create: `public/fonts/kfgqpc-warsh.ttf`, `public/fonts/KFGQPC-WARSH-EULA.txt`
 - Create: `src/constants/scripture-font.test.ts`
 - Modify: `src/constants/scripture-font.ts`, `src/components/follow-along.module.css`, `src/app/(ar)/settings/page.tsx`, `src/components/follow-along-panel.tsx`, `src/components/player.tsx`, `src/locales/ar.json`, `src/locales/en.json`, `src/locales/de.json`, `scripts/quran-data/verify.mjs`
 
 **Interfaces:**
+
 - Produces: `ScriptureFont = 'amiri' | 'digitalkhatt' | 'warsh'`
 - Produces: `warshScriptureFontAtom = createAtomWithStorage<ScriptureFont>('warsh-scripture-font', 'warsh')`, restricted to `'warsh' | 'amiri'`.
 - Produces: `fontForRiwaya(riwaya: Riwaya, hafsFont: ScriptureFont, warshFont: ScriptureFont): ScriptureFont` — Hafs → hafsFont; Warsh → warshFont; all other riwayat → `'amiri'`.
@@ -52,7 +54,9 @@
 it('uses the Warsh face only for Warsh reciters', () => {
   expect(fontForRiwaya(Riwaya.Warsh, 'digitalkhatt', 'warsh')).toBe('warsh');
   expect(fontForRiwaya(Riwaya.Warsh, 'digitalkhatt', 'amiri')).toBe('amiri');
-  expect(fontForRiwaya(Riwaya.Hafs, 'digitalkhatt', 'warsh')).toBe('digitalkhatt');
+  expect(fontForRiwaya(Riwaya.Hafs, 'digitalkhatt', 'warsh')).toBe(
+    'digitalkhatt'
+  );
   expect(fontForRiwaya(Riwaya.Qaloon, 'digitalkhatt', 'warsh')).toBe('amiri');
 });
 ```
@@ -101,12 +105,14 @@ git commit -m "feat(follow-along): add Warsh faces and riwaya-aware font choice"
 ### Task 2: Pinned Warsh text bundle and ayah map
 
 **Files:**
+
 - Create: `scripts/quran-data/fetch-warsh-text.mjs`, `scripts/quran-data/warsh-ayah-map.mjs`
 - Create: `src/services/quran-text/warsh.test.ts`
 - Modify: `scripts/quran-data/sources.mjs`, `scripts/quran-data/build.mjs`, `scripts/quran-data/verify.mjs`, `package.json`
 - Generate: `public/data/quran/warsh/{1..114}.json`, `public/data/quran/warsh/ayah-map.json`, `public/data/quran/warsh/manifest.json`
 
 **Interfaces:**
+
 - Produces: `loadSurah(surah, { basePath: '/data/quran/warsh' })` returns the existing `SurahData` shape with `annotations: []` for every ayah.
 - Produces: `resolveWarshAyah(map: WarshAyahMap, surah: number, providerAyah: number): number | null`.
 - Consumes: the pinned QUD corpus and the project's 6,236-verse index.
@@ -162,10 +168,12 @@ git commit -m "feat(follow-along): pin Warsh text bundle, ayah map and font gate
 ### Task 3: Warsh provider probe and recitation gate
 
 **Files:**
+
 - Create: `scripts/probe-warsh-v4.mjs`, `src/services/reciters/follow-along-warsh-v4-ids.generated.ts`, `src/services/reciters/capabilities.warsh.test.ts`
 - Modify: `src/services/reciters/capabilities.ts`, `package.json`
 
 **Interfaces:**
+
 - Produces: `FOLLOW_ALONG_WARSH_V4_IDS: ReadonlySet<string>` generated from the probe.
 - Produces: `FollowAlongBlock` gains `'warsh-unaudited'`.
 - Consumes: `repairAyah` coverage from `src/services/timings/word-timings.ts` and the Task 2 ayah map.
@@ -175,8 +183,12 @@ git commit -m "feat(follow-along): pin Warsh text bundle, ayah map and font gate
 ```ts
 it('blocks Warsh until the recitation is audited and opted in', () => {
   const moshaf = { id: '14', riwaya: Riwaya.Warsh, hasTimings: true };
-  expect(followAlongBlockReason(LinkSource.MP3QURAN_V4, moshaf, true, false)).toBe('warsh-unaudited');
-  expect(followAlongBlockReason(LinkSource.MP3QURAN_V4, moshaf, true, true)).toBeNull();
+  expect(
+    followAlongBlockReason(LinkSource.MP3QURAN_V4, moshaf, true, false)
+  ).toBe('warsh-unaudited');
+  expect(
+    followAlongBlockReason(LinkSource.MP3QURAN_V4, moshaf, true, true)
+  ).toBeNull();
 });
 it('drops malformed and out-of-range Warsh timing rows', () => {
   const rows = [
@@ -218,9 +230,11 @@ git commit -m "feat(follow-along): audit and gate Warsh v4 recitations"
 ### Task 4: Panel wiring, opt-in setting and fallback
 
 **Files:**
+
 - Modify: `src/jotai/atom.ts`, `src/app/(ar)/settings/page.tsx`, `src/components/follow-along-panel.tsx`, `src/components/player.tsx`, `src/components/reciters-list.tsx`, `src/components/follow-along-panel.test.tsx`, `src/locales/ar.json`, `src/locales/en.json`, `src/locales/de.json`
 
 **Interfaces:**
+
 - Produces: `warshFollowAlongAtom = createAtomWithStorage<boolean>('warsh-follow-along', false)`.
 - Consumes: `resolveWarshAyah`, `fontForRiwaya`, `FOLLOW_ALONG_WARSH_V4_IDS`, `followAlongBlockReason(..., warshEnabled)`, `canUseFollowAlong` extended with the Warsh opt-in.
 
@@ -228,8 +242,15 @@ git commit -m "feat(follow-along): audit and gate Warsh v4 recitations"
 
 ```tsx
 it('renders Warsh text, no ahkam key, and the ayah-line fallback', () => {
-  render(<FollowAlongPanel audio={null} source={LinkSource.MP3QURAN_V4}
-    moshafId="14" surah={2} riwaya={Riwaya.Warsh} />);
+  render(
+    <FollowAlongPanel
+      audio={null}
+      source={LinkSource.MP3QURAN_V4}
+      moshafId="14"
+      surah={2}
+      riwaya={Riwaya.Warsh}
+    />
+  );
   expect(screen.getByText(/الْحَمْدُ/)).toBeTruthy();
   expect(screen.queryByRole('list', { name: /ahkam/i })).toBeNull();
 });
@@ -273,9 +294,11 @@ git commit -m "feat(follow-along): wire Warsh line and reciter filter behind opt
 ### Task 5: Documentation and attribution
 
 **Files:**
+
 - Modify: `docs/follow-along/README.md`, `docs/follow-along/data-sources.md`, `docs/follow-along/decisions.md`, `docs/follow-along/audit-results.md`, `src/components/follow-along-about.tsx`
 
 **Interfaces:**
+
 - Consumes: manifest values from Task 2 and probe results from Task 3.
 
 - [ ] **Step 1: Add source rows**

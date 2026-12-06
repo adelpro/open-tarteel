@@ -17,6 +17,8 @@ import {
   EXPECTED_WARSH,
   LAYOUT_OUTPUT_DIR,
   OUTPUT_DIR,
+  WARSH_EULA,
+  WARSH_FONT,
   WARSH_OUTPUT_DIR,
   WARSH_TEXT,
 } from './sources.mjs';
@@ -259,7 +261,11 @@ for (const file of warshManifest.files) {
     warshVerses++;
   }
 }
-check('warsh corpus digest', sha256(warshCorpus.join('\n')), warshManifest.corpusSha256);
+check(
+  'warsh corpus digest',
+  sha256(warshCorpus.join('\n')),
+  warshManifest.corpusSha256
+);
 check('warsh counted verses', warshVerses, EXPECTED_WARSH.verses);
 check('warsh counted words', warshWords, EXPECTED_WARSH.words);
 
@@ -267,10 +273,15 @@ const ayahMap = JSON.parse(
   await readFile(join(WARSH_OUTPUT_DIR, 'ayah-map.json'), 'utf8')
 );
 check('warsh map schema', ayahMap.schema, 1);
-check('warsh map size', Object.keys(ayahMap.mapping).length, EXPECTED_WARSH.mapKeys);
+check(
+  'warsh map size',
+  Object.keys(ayahMap.mapping).length,
+  EXPECTED_WARSH.mapKeys
+);
 for (const [key, value] of Object.entries(ayahMap.mapping)) {
   const ayah = Number(key.split(':')[1]);
-  if (value !== ayah) failures.push(`warsh map ${key}: expected ${ayah}, got ${value}`);
+  if (value !== ayah)
+    failures.push(`warsh map ${key}: expected ${ayah}, got ${value}`);
 }
 
 /* Minimal TrueType cmap reader: format 4 and format 12 coverage. */
@@ -321,21 +332,28 @@ const fontCodepoints = (buffer) => {
   return points;
 };
 
-const warshFont = fontCodepoints(
-  await readFile('public/fonts/kfgqpc-warsh.ttf')
+const warshFontBuffer = await readFile(WARSH_FONT.path);
+check('warsh font digest', sha256(warshFontBuffer), WARSH_FONT.sha256);
+check(
+  'warsh eula digest',
+  sha256(await readFile(WARSH_EULA.path)),
+  WARSH_EULA.sha256
 );
-const warshSource = JSON.parse(
-  await readFile(WARSH_TEXT.path, 'utf8')
-);
+const warshFont = fontCodepoints(warshFontBuffer);
 const used = new Set();
-for (const record of Object.values(warshSource)) {
-  for (const char of record.text) used.add(char.codePointAt(0));
+for (const text of warshCorpus) {
+  for (const char of text) {
+    if (char !== ' ') used.add(char.codePointAt(0));
+  }
 }
 const uncovered = [...used].filter((code) => !warshFont.has(code));
 if (uncovered.length > 0) {
   failures.push(
     `KFGQPC Warsh font missing ${uncovered.length} codepoint(s): ` +
-      uncovered.slice(0, 10).map((code) => `U+${code.toString(16).toUpperCase()}`).join(', ')
+      uncovered
+        .slice(0, 10)
+        .map((code) => `U+${code.toString(16).toUpperCase()}`)
+        .join(', ')
   );
 }
 

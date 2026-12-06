@@ -84,9 +84,7 @@ describe('FollowAlongPanel', () => {
   it('renders Warsh text with the Warsh face and no ahkam key', async () => {
     fixtures.surah = {
       surah: 2,
-      ayahs: [
-        { t: 'اِ۬لْحَمْدُ لِلهِ رَبِّ', w: 3, b: 0, r: [] },
-      ],
+      ayahs: [{ t: 'اِ۬لْحَمْدُ لِلهِ رَبِّ', w: 3, b: 0, r: [] }],
     };
     vi.stubGlobal(
       'fetch',
@@ -131,6 +129,51 @@ describe('FollowAlongPanel', () => {
     expect(line).toHaveAttribute('data-scripture-font', 'warsh');
     expect(line.textContent).toContain('اِ۬لْحَمْدُ');
     expect(screen.queryByRole('list', { name: /أحكام/ })).toBeNull();
+  });
+
+  it('shows an explicit fallback for an unmapped provider ayah', async () => {
+    fixtures.surah = {
+      surah: 2,
+      ayahs: [{ t: 'اِ۬لْحَمْدُ لِلهِ', w: 2, b: 0, r: [] }],
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: string | URL) => {
+        if (String(input).includes('ayah-map')) {
+          return {
+            ok: true,
+            json: async () => ({ schema: 1, mapping: { '2:1': 1 } }),
+          };
+        }
+        return {
+          ok: true,
+          json: async () => ({
+            timings: [{ ayah: 2, startMs: 0, endMs: 4000 }],
+            words: [1, 2].map((word) => ({
+              ayah: 2,
+              word,
+              startMs: (word - 1) * 1000,
+              endMs: word * 1000,
+            })),
+          }),
+        };
+      })
+    );
+    const store = createStore();
+    render(
+      <IntlProvider locale="ar" messages={{}}>
+        <Provider store={store}>
+          <FollowAlongPanel
+            audio={null}
+            source={'mp3quran-v4' as never}
+            moshafId="14"
+            surah={2}
+            riwaya={Riwaya.Warsh}
+          />
+        </Provider>
+      </IntlProvider>
+    );
+    expect(await screen.findByLabelText('Ayah 1')).toBeTruthy();
   });
 
   it('renders the printed line across two ayat', async () => {

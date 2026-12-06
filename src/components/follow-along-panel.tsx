@@ -31,7 +31,10 @@ import {
 } from '@/services/mushaf-lines';
 import { loadSurah, type SurahData } from '@/services/quran-text';
 import { ayahWordChars, ruleGroupsForWord } from '@/services/quran-text/rules';
-import { resolveWarshAyah, type WarshAyahMap } from '@/services/quran-text/warsh';
+import {
+  resolveWarshAyah,
+  type WarshAyahMap,
+} from '@/services/quran-text/warsh';
 import type { AyahTiming, WordTiming } from '@/services/timings';
 import { groupByAyah, repairAyah } from '@/services/timings/word-timings';
 import { type LinkSource, Riwaya } from '@/types';
@@ -184,7 +187,19 @@ export function FollowAlongPanel({
         isWarsh && data.warshMap
           ? resolveWarshAyah(data.warshMap, surah, providerAyah)
           : providerAyah;
-      if (ayah == null) return;
+      if (ayah == null) {
+        setActive((current) =>
+          current.fallback && current.stored === null
+            ? current
+            : {
+                ayah: 1,
+                providerAyah,
+                stored: null,
+                fallback: true,
+              }
+        );
+        return;
+      }
       const ayahData = data.surah.ayahs[ayah - 1];
       if (!ayahData) return;
 

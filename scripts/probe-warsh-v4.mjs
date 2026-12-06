@@ -36,7 +36,10 @@ const get = async (url, allow404 = false) => {
 const references = new Map();
 for (const surah of SURAHS) {
   const data = JSON.parse(await readFile(join(DATA, `${surah}.json`), 'utf8'));
-  references.set(surah, data.ayahs.map((ayah) => ayah.w));
+  references.set(
+    surah,
+    data.ayahs.map((ayah) => ayah.w)
+  );
 }
 
 const catalogue = await get(`${BASE}/recitations?locale=en`);

@@ -10,8 +10,7 @@ import { dirname } from 'node:path';
 
 import { WARSH_TEXT } from './sources.mjs';
 
-const sha256 = (value) =>
-  createHash('sha256').update(value).digest('hex');
+const sha256 = (value) => createHash('sha256').update(value).digest('hex');
 
 const checkOnly = process.argv.includes('--check');
 

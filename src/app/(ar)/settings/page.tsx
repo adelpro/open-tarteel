@@ -93,7 +93,7 @@ export default function SettingsPage() {
   const [visualizerModel, setVisualizerModel] = useAtom(visualizerModelAtom);
   const [spectrumEnabled, setSpectrumEnabled] = useAtom(spectrumEnabledAtom);
   const [ahkamTags, setAhkamTags] = useAtom(ahkamTagsAtom);
-  const [warshFollowAlong, setWarshFollowAlong] = useAtom(warshFollowAlongAtom);
+  const [, setWarshFollowAlong] = useAtom(warshFollowAlongAtom);
   const [scriptureFont, setScriptureFont] = useAtom(scriptureFontAtom);
   const [warshScriptureFont, setWarshScriptureFont] = useAtom(
     warshScriptureFontAtom
@@ -106,6 +106,7 @@ export default function SettingsPage() {
   const [fontChoice, setFontChoice] = useState<ScriptureFont>(scriptureFont);
   const [warshFontChoice, setWarshFontChoice] =
     useState<ScriptureFont>(warshScriptureFont);
+  const [warshEnabledChoice, setWarshEnabledChoice] = useState(false);
   const [leadChoice, setLeadChoice] =
     useState<WordAnticipationMs>(wordAnticipation);
   const [mounted, setMounted] = useState(false);
@@ -139,6 +140,19 @@ export default function SettingsPage() {
       }
     }
 
+    const rawWarshEnabled = localStorage.getItem('warsh-follow-along');
+    if (rawWarshEnabled !== null) {
+      try {
+        const stored: unknown = JSON.parse(rawWarshEnabled);
+        if (typeof stored === 'boolean') {
+          setWarshEnabledChoice(stored);
+          setWarshFollowAlong(stored);
+        }
+      } catch {
+        // Ignore corrupt storage; the atom's own guard does the same.
+      }
+    }
+
     const rawLead = localStorage.getItem('word-anticipation');
     if (rawLead !== null) {
       const stored = Number(rawLead);
@@ -147,7 +161,12 @@ export default function SettingsPage() {
         setWordAnticipation(stored);
       }
     }
-  }, [setScriptureFont, setWarshScriptureFont, setWordAnticipation]);
+  }, [
+    setScriptureFont,
+    setWarshFollowAlong,
+    setWarshScriptureFont,
+    setWordAnticipation,
+  ]);
 
   const chooseFont = (value: ScriptureFont) => {
     setFontChoice(value);
@@ -157,6 +176,11 @@ export default function SettingsPage() {
   const chooseWarshFont = (value: ScriptureFont) => {
     setWarshFontChoice(value);
     setWarshScriptureFont(value);
+  };
+
+  const chooseWarshEnabled = (value: boolean) => {
+    setWarshEnabledChoice(value);
+    setWarshFollowAlong(value);
   };
 
   const chooseLead = (value: WordAnticipationMs) => {
@@ -452,8 +476,8 @@ export default function SettingsPage() {
               })}
             >
               <Switch
-                checked={warshFollowAlong}
-                onCheckedChange={setWarshFollowAlong}
+                checked={mounted ? warshEnabledChoice : false}
+                onCheckedChange={chooseWarshEnabled}
                 label={formatMessage({
                   id: 'settings.warshFollowAlong',
                   defaultMessage: 'Warsh follow-along (experimental)',

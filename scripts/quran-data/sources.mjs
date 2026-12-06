@@ -76,8 +76,16 @@ export const EXPECTED_WARSH = {
   words: 77425,
   mapKeys: 6214,
   basmalaWords: 0,
-  // MP3Quran v4 timings have one extra split word in these two verses.
-  timingExceptions: ['27:20', '36:21'],
+};
+
+export const WARSH_FONT = {
+  path: 'public/fonts/kfgqpc-warsh.ttf',
+  sha256: '57e48b5ac7bd7c17fb1f727853376dc9fd01e49d7cfad4dc851981991159cca1',
+};
+
+export const WARSH_EULA = {
+  path: 'public/fonts/KFGQPC-WARSH-EULA.txt',
+  sha256: 'fab9ab52b630bc37eeda7ff3754fe2f427c1d768a092e66c14026a74e616f0db',
 };
 
 export const WARSH_OUTPUT_DIR = 'public/data/quran/warsh';

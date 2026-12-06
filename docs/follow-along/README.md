@@ -41,17 +41,17 @@ mode no longer draws pitch at all; see [D21](decisions.md).
 
 ## Locked sources
 
-| Layer        | Source               | Identity                                 |
-| ------------ | -------------------- | ---------------------------------------- |
-| Text         | Tanzil, Uthmani      | v1.0.2, pinned copy, CC BY 3.0           |
-| Tajweed      | cpfair/quran-tajweed | commit `6689c33`, CC BY 4.0              |
-| Line layout  | Quran Foundation     | content API, pinned sha256               |
-| English      | Itqan CMS asset 9    | Al-Hilali & Khan, v1.1.1-csv.1, CC BY-ND |
-| Word timings | Quran Foundation     | 13 chapter reciters, OAuth               |
-| Word timings | MP3Quran v4          | 168 probe-verified Hafs recitations, staging |
-| Warsh text   | QUD normalized King Fahd corpus | pinned SHA-256, 6,214 verses / 77,425 words |
-| Warsh face   | KFGQPC Warsh Uthmanic Script | unmodified, embedded EULA shipped verbatim |
-| Warsh timings | MP3Quran v4         | 4 probe-verified `warsh_an_nafi` recitations |
+| Layer         | Source                          | Identity                                     |
+| ------------- | ------------------------------- | -------------------------------------------- |
+| Text          | Tanzil, Uthmani                 | v1.0.2, pinned copy, CC BY 3.0               |
+| Tajweed       | cpfair/quran-tajweed            | commit `6689c33`, CC BY 4.0                  |
+| Line layout   | Quran Foundation                | content API, pinned sha256                   |
+| English       | Itqan CMS asset 9               | Al-Hilali & Khan, v1.1.1-csv.1, CC BY-ND     |
+| Word timings  | Quran Foundation                | 13 chapter reciters, OAuth                   |
+| Word timings  | MP3Quran v4                     | 168 probe-verified Hafs recitations, staging |
+| Warsh text    | QUD normalized King Fahd corpus | pinned SHA-256, 6,214 verses / 77,425 words  |
+| Warsh face    | KFGQPC Warsh Uthmanic Script    | unmodified, embedded EULA shipped verbatim   |
+| Warsh timings | MP3Quran v4                     | 4 probe-verified `warsh_an_nafi` recitations |
 
 Hashes, URLs and licences: [data-sources.md](data-sources.md).
 

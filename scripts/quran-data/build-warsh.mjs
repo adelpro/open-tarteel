@@ -11,11 +11,7 @@ import { createHash } from 'node:crypto';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import {
-  EXPECTED_WARSH,
-  WARSH_OUTPUT_DIR,
-  WARSH_TEXT,
-} from './sources.mjs';
+import { EXPECTED_WARSH, WARSH_OUTPUT_DIR, WARSH_TEXT } from './sources.mjs';
 
 const sha256 = (value) => createHash('sha256').update(value).digest('hex');
 
@@ -51,7 +47,8 @@ export const buildWarsh = async () => {
     bySurah.set(surah, byAyah);
   }
 
-  if (bySurah.size !== 114) fail(`warsh surahs: expected 114, got ${bySurah.size}`);
+  if (bySurah.size !== 114)
+    fail(`warsh surahs: expected 114, got ${bySurah.size}`);
 
   await rm(WARSH_OUTPUT_DIR, { recursive: true, force: true });
   await mkdir(WARSH_OUTPUT_DIR, { recursive: true });
@@ -122,7 +119,8 @@ export const buildWarsh = async () => {
     ['words', words, EXPECTED_WARSH.words],
     ['mapKeys', Object.keys(mapping).length, EXPECTED_WARSH.mapKeys],
   ]) {
-    if (actual !== expected) fail(`${label}: expected ${expected}, got ${actual}`);
+    if (actual !== expected)
+      fail(`${label}: expected ${expected}, got ${actual}`);
   }
 
   return { manifest, mapping };
