@@ -79,6 +79,11 @@
 
   /* The single overlay backdrop, shared by dialogs and sheets. */
   --scrim: rgba(0, 0, 0, 0.5);
+
+  /* Warsh-specific ahkam hues (Option W1), >= 5:1 on light surfaces. */
+  --tajweed-hamz: #357a1c;
+  --tajweed-taqlil: #b84a0c;
+  --tajweed-lam-raa: #1d4f91;
 }
 
 .dark {
@@ -119,6 +124,11 @@
   /* Shadow */
   --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3), 0 1px 2px rgba(0, 0, 0, 0.2);
   --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.4), 0 2px 6px rgba(0, 0, 0, 0.2);
+
+  /* Warsh-specific ahkam hues (Option W1), >= 7:1 on dark surfaces. */
+  --tajweed-hamz: #86d964;
+  --tajweed-taqlil: #f59356;
+  --tajweed-lam-raa: #6ba6ff;
 }
 
 /* ─── Palette: warm ─── warm paper, ink, emerald, brass */
@@ -151,6 +161,10 @@
   /* 5.1:1 on warm surface-sunken; the old #a9690a was 3.7:1 at 12px. */
   --warning: #8a5608;
   --danger: #b23a2e;
+
+  --tajweed-hamz: #357a1c;
+  --tajweed-taqlil: #b84a0c;
+  --tajweed-lam-raa: #1d4f91;
 }
 
 [data-theme='warm'].dark {
@@ -181,6 +195,10 @@
   --success: #63c9a6;
   --warning: #e0a34a;
   --danger: #f08a7e;
+
+  --tajweed-hamz: #86d964;
+  --tajweed-taqlil: #f59356;
+  --tajweed-lam-raa: #6ba6ff;
 }
 
 /* ─── Palette: night ─── dark-first green-black, mint, brass */
@@ -212,6 +230,10 @@
   --success: #237a57;
   --warning: #9a6108;
   --danger: #b0342a;
+
+  --tajweed-hamz: #357a1c;
+  --tajweed-taqlil: #b84a0c;
+  --tajweed-lam-raa: #1d4f91;
 }
 
 [data-theme='night'].dark {
@@ -242,6 +264,10 @@
   --success: #6fe3b8;
   --warning: #e3b567;
   --danger: #ef8b80;
+
+  --tajweed-hamz: #86d964;
+  --tajweed-taqlil: #f59356;
+  --tajweed-lam-raa: #6ba6ff;
 }
 
 /* ─── Base Body ─── */

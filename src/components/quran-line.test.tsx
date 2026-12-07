@@ -4,6 +4,8 @@ import { join } from 'node:path';
 import { render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { Riwaya } from '@/types';
+
 import {
   fitFontSize,
   measureContentPadding,
@@ -127,6 +129,33 @@ describe('QuranLine', () => {
     expect(coloured).toHaveLength(1);
     expect(coloured[0]).toHaveTextContent('م');
     expect(coloured[0].getAttribute('style')).toContain('--tajweed-madd');
+  });
+
+  it('colours Warsh-specific ahkam and leaves unmapped ishmam in ink', () => {
+    const { container } = render(
+      <QuranLine
+        riwaya={Riwaya.Warsh}
+        words={[
+          {
+            id: 1,
+            chars: [
+              { ch: 'َا', rule: 'naql', rules: ['naql', 'madd_badal'] },
+              { ch: 'ىٰ', rule: 'taqlil', rules: ['taqlil'] },
+              { ch: 'ل', rule: 'warsh_lam_taghliz', rules: ['warsh_lam_taghliz'] },
+              { ch: 'نّ', rule: 'ishmam', rules: ['ishmam'] },
+            ],
+          },
+        ]}
+      />
+    );
+
+    const coloured = [...container.querySelectorAll('span[style]')].map((el) =>
+      el.getAttribute('style')
+    );
+    expect(coloured).toHaveLength(3);
+    expect(coloured[0]).toContain('--tajweed-hamz');
+    expect(coloured[1]).toContain('--tajweed-taqlil');
+    expect(coloured[2]).toContain('--tajweed-lam-raa');
   });
 
   it('renders an ayah marker in the AyatMarker face', () => {

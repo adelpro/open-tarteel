@@ -81,10 +81,19 @@ const stubTimings = (words: number) =>
   );
 
 describe('FollowAlongPanel', () => {
-  it('renders Warsh text with the Warsh face and no ahkam key', async () => {
+  it('renders Warsh text with the Warsh face and the Warsh ahkam key', async () => {
+    const warshText = 'اَ۬لصَّلَوٰةَ';
+    const lamIndex = warshText.indexOf('ل');
     fixtures.surah = {
       surah: 2,
-      ayahs: [{ t: 'اِ۬لْحَمْدُ لِلهِ رَبِّ', w: 3, b: 0, r: [] }],
+      ayahs: [
+        {
+          t: warshText,
+          w: 1,
+          b: 0,
+          r: [['warsh_lam_taghliz', lamIndex, lamIndex + 1]],
+        },
+      ],
     };
     vi.stubGlobal(
       'fetch',
@@ -99,12 +108,7 @@ describe('FollowAlongPanel', () => {
           ok: true,
           json: async () => ({
             timings: [{ ayah: 1, startMs: 0, endMs: 4000 }],
-            words: [1, 2, 3].map((word) => ({
-              ayah: 1,
-              word,
-              startMs: (word - 1) * 1000,
-              endMs: word * 1000,
-            })),
+            words: [{ ayah: 1, word: 1, startMs: 0, endMs: 1000 }],
           }),
         };
       })
@@ -127,8 +131,37 @@ describe('FollowAlongPanel', () => {
 
     const line = await screen.findByLabelText('Ayah 1');
     expect(line).toHaveAttribute('data-scripture-font', 'warsh');
-    expect(line.textContent).toContain('اِ۬لْحَمْدُ');
-    expect(screen.queryByRole('list', { name: /أحكام/ })).toBeNull();
+    expect(line.textContent).toContain('اَ۬لصَّلَوٰةَ');
+    const coloured = [...line.querySelectorAll('span[style]')];
+    expect(coloured).toHaveLength(1);
+    expect(coloured[0].getAttribute('style')).toContain('--tajweed-lam-raa');
+
+    const key = screen.getByRole('list', { name: 'أحكام التجويد' });
+    expect(key.textContent).toContain('نقل وإبدال');
+    expect(key.textContent).toContain('تقليل وإمالة');
+    expect(key.textContent).toContain('تغليظ وترقيق');
+  });
+
+  it('hides the ahkam key for riwayat without an ahkam profile', async () => {
+    stubTimings(4);
+    const store = createStore();
+    store.set(ahkamTagsAtom, true);
+    render(
+      <IntlProvider locale="ar" messages={{}}>
+        <Provider store={store}>
+          <FollowAlongPanel
+            audio={null}
+            source={'mp3quran-v4' as never}
+            moshafId="999"
+            surah={112}
+            riwaya={Riwaya.Qaloon}
+          />
+        </Provider>
+      </IntlProvider>
+    );
+
+    await screen.findByLabelText('Ayah 1');
+    expect(screen.queryByRole('list', { name: 'أحكام التجويد' })).toBeNull();
   });
 
   it('shows an explicit fallback for an unmapped provider ayah', async () => {

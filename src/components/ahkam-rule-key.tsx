@@ -11,6 +11,7 @@ import { cn } from '@/utils';
 export interface AhkamRuleKeyProps {
   /** Rule groups on the word currently being recited. */
   activeGroups: Set<TajweedGroup>;
+  groups?: readonly TajweedGroup[];
   locale?: 'ar' | 'en';
 }
 
@@ -21,6 +22,7 @@ export interface AhkamRuleKeyProps {
  */
 export function AhkamRuleKey({
   activeGroups,
+  groups = AHKAM_GROUPS,
   locale = 'ar',
 }: AhkamRuleKeyProps) {
   return (
@@ -28,7 +30,7 @@ export function AhkamRuleKey({
       aria-label={locale === 'ar' ? 'أحكام التجويد' : 'Tajweed rules'}
       className="flex flex-wrap items-baseline justify-center gap-x-4 gap-y-1"
     >
-      {AHKAM_GROUPS.map((group) => {
+      {groups.map((group) => {
         const active = activeGroups.has(group);
         return (
           <li

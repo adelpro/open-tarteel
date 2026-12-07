@@ -1,13 +1,11 @@
 import type { TajweedGroup } from '@/services/quran-text/rules';
 import {
-  AHKAM_GROUPS,
+  ahkamProfileForRiwaya,
   ayahWordChars,
   ruleGroup,
 } from '@/services/quran-text/rules';
 import type { AyahData } from '@/services/quran-text/types';
-
-/** Order is the tie-break when two rules cover the same number of characters. */
-const AHKAM_ORDER = new Map(AHKAM_GROUPS.map((group, index) => [group, index]));
+import { Riwaya } from '@/types';
 
 /**
  * One rule per word, at word granularity.
@@ -27,15 +25,16 @@ export interface AyahAhkam {
 }
 
 const dominantGroup = (
-  counts: Map<TajweedGroup, number>
+  counts: Map<TajweedGroup, number>,
+  order: ReadonlyMap<TajweedGroup, number>
 ): TajweedGroup | null => {
   let best: TajweedGroup | null = null;
   let bestCount = 0;
 
   for (const [group, count] of counts) {
-    const rank = AHKAM_ORDER.get(group) ?? Number.MAX_SAFE_INTEGER;
+    const rank = order.get(group) ?? Number.MAX_SAFE_INTEGER;
     const bestRank =
-      best == null ? Number.MAX_SAFE_INTEGER : (AHKAM_ORDER.get(best) ?? 0);
+      best == null ? Number.MAX_SAFE_INTEGER : (order.get(best) ?? 0);
     if (count > bestCount || (count === bestCount && rank < bestRank)) {
       best = group;
       bestCount = count;
@@ -53,20 +52,31 @@ const dominantGroup = (
  * highlights. Only the ayah the player is on is walked, which keeps this cheap
  * on long ayat.
  */
-export function ayahAhkam(ayah: AyahData): AyahAhkam[] {
+export function ayahAhkam(
+  ayah: AyahData,
+  riwaya: Riwaya = Riwaya.Hafs
+): AyahAhkam[] {
+  const profile = ahkamProfileForRiwaya(riwaya);
+  if (!profile) return [];
+
+  const order = new Map(profile.groups.map((group, index) => [group, index]));
   const ahkam: AyahAhkam[] = [];
 
-  for (const word of ayahWordChars(ayah)) {
+  for (const word of ayahWordChars(ayah, riwaya)) {
     if (word.storedIndex <= ayah.b) continue;
 
     const counts = new Map<TajweedGroup, number>();
     for (const char of word.chars) {
-      const group = ruleGroup(char.rule);
-      if (group == null || !AHKAM_ORDER.has(group)) continue;
-      counts.set(group, (counts.get(group) ?? 0) + 1);
+      const candidates =
+        char.rules.length > 0 ? char.rules : char.rule ? [char.rule] : [];
+      for (const candidate of candidates) {
+        const group = ruleGroup(candidate, riwaya);
+        if (group == null || !order.has(group)) continue;
+        counts.set(group, (counts.get(group) ?? 0) + 1);
+      }
     }
 
-    const group = dominantGroup(counts);
+    const group = dominantGroup(counts, order);
     if (group) ahkam.push({ storedIndex: word.storedIndex, group });
   }
 

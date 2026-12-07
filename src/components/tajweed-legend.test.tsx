@@ -1,6 +1,8 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
+import { WARSH_AHKAM_GROUPS } from '@/services/quran-text/rules';
+
 import { TajweedLegend } from './tajweed-legend';
 
 describe('TajweedLegend', () => {
@@ -24,5 +26,13 @@ describe('TajweedLegend', () => {
 
     expect(screen.getByText('Madd')).toBeInTheDocument();
     expect(screen.getByText('Ghunnah')).toBeInTheDocument();
+  });
+
+  it('renders custom per-riwaya groups when provided', () => {
+    render(<TajweedLegend groups={WARSH_AHKAM_GROUPS} />);
+
+    for (const label of ['نقل وإبدال', 'تقليل وإمالة', 'تغليظ وترقيق']) {
+      expect(screen.getByText(label)).toBeInTheDocument();
+    }
   });
 });

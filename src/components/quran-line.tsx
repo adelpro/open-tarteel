@@ -9,14 +9,17 @@ import {
   ruleGroup,
   TAJWEED_COLORS,
 } from '@/services/quran-text/rules';
+import { Riwaya } from '@/types';
 import { cn } from '@/utils';
 
 import styles from './follow-along.module.css';
 
 export interface QuranLineChar {
   ch: string;
-  /** Rule id from quran-tajweed; unmapped values render plain. */
+  /** Winning rule id for glyph colour; unmapped values render plain. */
   rule?: string | null;
+  /** All covering raw rule ids, for multi-rule active group emphasis. */
+  rules?: readonly string[];
 }
 
 export interface QuranLineWord {
@@ -35,6 +38,8 @@ export interface QuranLineProps {
   singleLine?: boolean;
   /** Scripture face; Amiri by default for other callers. */
   scriptureFont?: ScriptureFont;
+  /** Riwaya rule profile used to map raw rule IDs to ahkam colours. */
+  riwaya?: Riwaya;
   className?: string;
   ariaLabel?: string;
 }
@@ -97,6 +102,7 @@ export function QuranLine({
   minFontSize = 14,
   singleLine = false,
   scriptureFont = 'amiri',
+  riwaya = Riwaya.Hafs,
   className,
   ariaLabel,
 }: QuranLineProps) {
@@ -169,11 +175,12 @@ export function QuranLine({
             </span>
           ) : (
             word.chars.map((char, index) => {
-              const group = ruleGroup(char.rule);
+              const group = ruleGroup(char.rule, riwaya);
               // Only an ahkam earns a colour. A hamzat wasl or a silent letter
               // is a fact about the writing, and colouring it would claim the
               // line marks something the reciter does.
-              const marked = group && isAhkamGroup(group) ? group : null;
+              const marked =
+                group && isAhkamGroup(group, riwaya) ? group : null;
               return (
                 <span
                   key={index}

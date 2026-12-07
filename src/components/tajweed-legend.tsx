@@ -11,6 +11,7 @@ import styles from './follow-along.module.css';
 
 export interface TajweedLegendProps {
   locale?: 'ar' | 'en';
+  groups?: readonly TajweedGroup[];
   className?: string;
   /** Rule groups on the word currently being recited; all matches highlight. */
   activeGroups?: Set<TajweedGroup>;
@@ -23,6 +24,7 @@ export interface TajweedLegendProps {
  */
 export function TajweedLegend({
   locale = 'ar',
+  groups = AHKAM_GROUPS,
   className,
   activeGroups,
 }: TajweedLegendProps) {
@@ -31,7 +33,7 @@ export function TajweedLegend({
       className={cn(styles.legend, className)}
       aria-label={locale === 'ar' ? 'أحكام التجويد' : 'Tajweed rules'}
     >
-      {AHKAM_GROUPS.map((group) => (
+      {groups.map((group) => (
         <li key={group} className={styles.legendItem}>
           <Tag
             variant="static"

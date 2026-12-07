@@ -30,7 +30,11 @@ import {
   type SurahLines,
 } from '@/services/mushaf-lines';
 import { loadSurah, type SurahData } from '@/services/quran-text';
-import { ayahWordChars, ruleGroupsForWord } from '@/services/quran-text/rules';
+import {
+  ahkamProfileForRiwaya,
+  ayahWordChars,
+  ruleGroupsForWord,
+} from '@/services/quran-text/rules';
 import {
   resolveWarshAyah,
   type WarshAyahMap,
@@ -266,7 +270,7 @@ export function FollowAlongPanel({
     const ayah = data?.surah.ayahs[active.ayah - 1];
     if (!ayah) return [];
 
-    const words = ayahWordChars(ayah).filter(
+    const words = ayahWordChars(ayah, riwaya).filter(
       (word) => word.storedIndex > ayah.b
     );
     const states = active.fallback
@@ -286,15 +290,18 @@ export function FollowAlongPanel({
     });
 
     return rendered;
-  }, [active, data, printedLine]);
+  }, [active, data, printedLine, riwaya]);
+
+  const ahkamProfile = ahkamProfileForRiwaya(riwaya);
 
   // A word can carry several tajweed rules. Highlight every matching tag.
   const activeGroups = useMemo(
     () =>
       ruleGroupsForWord(
-        line.find((word) => word.state === 'current')?.chars ?? []
+        line.find((word) => word.state === 'current')?.chars ?? [],
+        riwaya
       ),
-    [line]
+    [line, riwaya]
   );
 
   const ariaLabel = printedLine
@@ -338,12 +345,14 @@ export function FollowAlongPanel({
             minFontSize={printedLine ? metrics.minFontSize : 16}
             singleLine={printedLine != null}
             scriptureFont={scriptureFont}
+            riwaya={riwaya}
             ariaLabel={ariaLabel}
           />
-          {showAhkam && riwaya !== Riwaya.Warsh ? (
+          {showAhkam && ahkamProfile ? (
             <div className="mt-2">
               <AhkamRuleKey
                 activeGroups={activeGroups}
+                groups={ahkamProfile.groups}
                 locale={locale === 'ar' ? 'ar' : 'en'}
               />
             </div>

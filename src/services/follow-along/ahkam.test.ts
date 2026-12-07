@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { AHKAM_GROUPS } from '@/services/quran-text/rules';
 import type { AyahData, TajweedRule } from '@/services/quran-text/types';
+import { Riwaya } from '@/types';
 
 import { ayahAhkam } from './ahkam';
 
@@ -121,5 +122,14 @@ describe('ayahAhkam', () => {
     const ahkam = ayahAhkam(ayah(text, [ruleOn(text, 'قُلْ', 'madd_2')], 4));
 
     expect(ahkam).toEqual([{ storedIndex: 5, group: 'madd' }]);
+  });
+
+  it('uses the Warsh profile for Warsh and returns empty for unconfigured riwayat', () => {
+    const text = 'وَالضُّح۪ىٰ';
+    const data = ayah(text, [ruleOn(text, 'ىٰ', 'taqlil')]);
+    expect(ayahAhkam(data, Riwaya.Warsh)).toEqual([
+      { storedIndex: 1, group: 'taqlil' },
+    ]);
+    expect(ayahAhkam(data, Riwaya.Qaloon)).toEqual([]);
   });
 });
