@@ -42,12 +42,29 @@ for (const surah of SURAHS) {
   );
 }
 
+const isAsbahani = (text) => /asbahani|اصبهاني|أصبهاني/i.test(text ?? '');
+
 const catalogue = await get(`${BASE}/recitations?locale=en`);
-const warsh = (catalogue.data ?? []).filter((recitation) =>
-  (recitation.riwayahs ?? []).some(
+const warsh = (catalogue.data ?? []).filter((recitation) => {
+  const isWarsh = (recitation.riwayahs ?? []).some(
     (riwayah) => riwayah.code === 'warsh_an_nafi'
-  )
-);
+  );
+  if (!isWarsh) return false;
+  const fields = [
+    recitation.code,
+    recitation.name,
+    recitation.style,
+    ...(recitation.riwayahs ?? []).flatMap((riwayah) => [
+      riwayah.code,
+      riwayah.name,
+    ]),
+  ];
+  if (fields.some(isAsbahani)) {
+    console.log(`excluding al-Asbahani recitation ${recitation.id}`);
+    return false;
+  }
+  return true;
+});
 if (warsh.length === 0) throw new Error('no Warsh recitations in catalogue');
 
 const tasks = [];

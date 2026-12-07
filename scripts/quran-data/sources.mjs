@@ -71,11 +71,57 @@ export const WARSH_TEXT = {
   path: 'data/sources/warsh-text.json',
 };
 
+export const WARSH_TAJWEED = {
+  id: 'warsh-tajweed',
+  path: 'data/sources/warsh-tajweed.json',
+  sha256: '52af8dd130d4ea90e6c2a4f34a1cc9cea6d826b93de008f291ddbdbc1a71846f',
+  phonemizer: '3.0.5',
+  tariq: 'al-azraq',
+  canonDigest: 'cfd0519a9e2f1d4a190a84ea7f83709b',
+  license: 'MIT',
+};
+
 export const EXPECTED_WARSH = {
   verses: 6214,
   words: 77425,
   mapKeys: 6214,
   basmalaWords: 0,
+  annotatedVerses: 6136,
+  annotations: 50083,
+  blocked: 0,
+  allowedRules: [
+    'ghunnah_mushaddadah',
+    'ibdal_hamza',
+    'idgham_bi_ghunnah',
+    'idgham_bila_ghunnah',
+    'idgham_mutajanisayn_kamil',
+    'idgham_mutajanisayn_naqis',
+    'idgham_mutaqaribayn',
+    'idgham_shafawi',
+    'ikhfaa',
+    'ikhfaa_shafawi',
+    'imala',
+    'iqlab',
+    'ishmam',
+    'madd_arid_lissukun',
+    'madd_badal',
+    'madd_lazim',
+    'madd_leen',
+    'madd_leen_mahmuz',
+    'madd_mim_al_jam',
+    'madd_munfasil',
+    'madd_muttasil',
+    'madd_silah',
+    'madd_yaa_zawaid',
+    'naql',
+    'qalqala_akbar',
+    'qalqala_kubra',
+    'qalqala_sughra',
+    'taqlil',
+    'tashil',
+    'warsh_lam_taghliz',
+    'warsh_raa_tarqeeq',
+  ],
 };
 
 export const WARSH_FONT = {

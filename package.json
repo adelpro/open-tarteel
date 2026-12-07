@@ -42,6 +42,8 @@
     "data:fetch:layout": "node scripts/quran-data/fetch-mushaf-layout.mjs",
     "data:fetch:warsh": "node scripts/quran-data/fetch-warsh-text.mjs",
     "data:check:warsh": "node scripts/quran-data/fetch-warsh-text.mjs --check",
+    "data:generate:warsh-tajweed": "python3 scripts/quran-data/generate-warsh-tajweed.py",
+    "data:check:warsh-tajweed": "python3 scripts/quran-data/generate-warsh-tajweed.py --check",
     "data:probe:warsh": "node scripts/probe-warsh-v4.mjs",
     "data:verify": "node scripts/quran-data/verify.mjs",
     "dev": "next dev",

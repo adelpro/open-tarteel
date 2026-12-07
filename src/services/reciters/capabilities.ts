@@ -180,13 +180,20 @@ export type FollowAlongBlock =
   | null;
 
 /**
+ * Al-Asbahani recordings follow a distinct tariq (no taqlil, no lam taghliz,
+ * qasr al-badal) that conflicts with our pinned al-Azraq Warsh text/ahkam.
+ */
+const isAsbahaniMoshaf = (name?: string): boolean =>
+  /asbahani|اصبهاني|أصبهاني/i.test(name ?? '');
+
+/**
  * Why the mode cannot run, or null when it can. Ordered so the most basic
  * reason wins: connectivity, then the provider, then the riwayah, then the
  * specific recording.
  */
 export const followAlongBlockReason = (
   source?: LinkSource | null,
-  moshaf?: Pick<Moshaf, 'id' | 'riwaya' | 'hasTimings'> | null,
+  moshaf?: (Pick<Moshaf, 'id' | 'riwaya' | 'hasTimings'> & { name?: string }) | null,
   online = true,
   warshEnabled = false
 ): FollowAlongBlock => {
@@ -197,6 +204,7 @@ export const followAlongBlockReason = (
     if (
       source !== LinkSource.MP3QURAN_V4 ||
       !FOLLOW_ALONG_WARSH_V4_IDS.has(moshaf.id) ||
+      isAsbahaniMoshaf(moshaf.name) ||
       !warshEnabled
     ) {
       return 'warsh-unaudited';
@@ -220,7 +228,7 @@ export const followAlongBlockReason = (
 
 export const canUseFollowAlong = (
   source?: LinkSource | null,
-  moshaf?: Pick<Moshaf, 'id' | 'riwaya' | 'hasTimings'> | null,
+  moshaf?: (Pick<Moshaf, 'id' | 'riwaya' | 'hasTimings'> & { name?: string }) | null,
   warshEnabled = false
 ): boolean =>
   followAlongBlockReason(source, moshaf, true, warshEnabled) === null;

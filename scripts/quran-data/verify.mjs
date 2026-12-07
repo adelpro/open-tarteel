@@ -20,6 +20,7 @@ import {
   WARSH_EULA,
   WARSH_FONT,
   WARSH_OUTPUT_DIR,
+  WARSH_TAJWEED,
   WARSH_TEXT,
 } from './sources.mjs';
 
@@ -237,15 +238,42 @@ const warshManifest = JSON.parse(
   await readFile(join(WARSH_OUTPUT_DIR, 'manifest.json'), 'utf8')
 );
 check('warsh source digest', warshManifest.text.sha256, WARSH_TEXT.sha256);
+check(
+  'warsh tajweed source digest',
+  warshManifest.tajweed?.sha256,
+  WARSH_TAJWEED.sha256
+);
+check(
+  'warsh tajweed canon digest',
+  warshManifest.tajweed?.canonDigest,
+  WARSH_TAJWEED.canonDigest
+);
+check('warsh tajweed tariq', warshManifest.tajweed?.tariq, WARSH_TAJWEED.tariq);
+check('warsh tajweed blocked', warshManifest.tajweed?.blocked, 0);
+check(
+  'warsh tajweed annotated verses',
+  warshManifest.tajweed?.annotatedVerses,
+  EXPECTED_WARSH.annotatedVerses
+);
+check(
+  'warsh tajweed annotations',
+  warshManifest.tajweed?.annotations,
+  EXPECTED_WARSH.annotations
+);
 check('warsh files', warshManifest.files.length, 114);
 check('warsh verses', warshManifest.totals.verses, EXPECTED_WARSH.verses);
 check('warsh words', warshManifest.totals.words, EXPECTED_WARSH.words);
 check('warsh map keys', warshManifest.totals.mapKeys, EXPECTED_WARSH.mapKeys);
 check('warsh basmala words', warshManifest.totals.basmalaWords, 0);
 
+const warshAllowedRules = new Set(EXPECTED_WARSH.allowedRules);
 const warshCorpus = [];
 let warshVerses = 0;
 let warshWords = 0;
+let warshAnnotatedVerses = 0;
+let warshAnnotations = 0;
+let warshInvalidRanges = 0;
+let warshUnknownRules = 0;
 for (const file of warshManifest.files) {
   const payload = await readFile(join(WARSH_OUTPUT_DIR, `${file.surah}.json`));
   check(`warsh file ${file.surah} digest`, sha256(payload), file.sha256);
@@ -254,8 +282,21 @@ for (const file of warshManifest.files) {
   check(`warsh file ${file.surah} verses`, data.ayahs.length, file.ayahs);
   for (const ayah of data.ayahs) {
     check(`warsh ${file.surah}: b`, ayah.b, 0);
-    check(`warsh ${file.surah}: r`, ayah.r.length, 0);
     check(`warsh ${file.surah}: w`, ayah.w, wordSpans(ayah.t).length);
+    if (ayah.r.length > 0) warshAnnotatedVerses++;
+    warshAnnotations += ayah.r.length;
+    for (const [rule, start, end] of ayah.r) {
+      if (!warshAllowedRules.has(rule)) warshUnknownRules++;
+      if (
+        !Number.isInteger(start) ||
+        !Number.isInteger(end) ||
+        start < 0 ||
+        end <= start ||
+        end > ayah.t.length
+      ) {
+        warshInvalidRanges++;
+      }
+    }
     warshCorpus.push(ayah.t);
     warshWords += ayah.w;
     warshVerses++;
@@ -268,6 +309,14 @@ check(
 );
 check('warsh counted verses', warshVerses, EXPECTED_WARSH.verses);
 check('warsh counted words', warshWords, EXPECTED_WARSH.words);
+check(
+  'warsh counted annotated verses',
+  warshAnnotatedVerses,
+  EXPECTED_WARSH.annotatedVerses
+);
+check('warsh counted annotations', warshAnnotations, EXPECTED_WARSH.annotations);
+check('warsh invalid ranges', warshInvalidRanges, 0);
+check('warsh unknown rules', warshUnknownRules, 0);
 
 const ayahMap = JSON.parse(
   await readFile(join(WARSH_OUTPUT_DIR, 'ayah-map.json'), 'utf8')
@@ -373,5 +422,6 @@ console.log(
 );
 console.log(
   `ok: Warsh ${warshVerses} verses, ${warshWords} words, ` +
+    `${warshAnnotations} tajweed annotations across ${warshAnnotatedVerses} verses, ` +
     `${warshManifest.totals.mapKeys} map keys, ${used.size} font codepoints covered`
 );

@@ -16,6 +16,27 @@ describe('Warsh follow-along gate', () => {
     ).toBeNull();
   });
 
+  it('blocks al-Asbahani Warsh recitations even when opted in', () => {
+    const asbahaniAr = {
+      id: '14',
+      name: 'ورش عن نافع من طريق أبي بكر الأصبهاني - مرتل',
+      riwaya: Riwaya.Warsh,
+      hasTimings: true,
+    };
+    const asbahaniEn = {
+      id: '14',
+      name: 'Warsh via al-Asbahani',
+      riwaya: Riwaya.Warsh,
+      hasTimings: true,
+    };
+    expect(
+      followAlongBlockReason(LinkSource.MP3QURAN_V4, asbahaniAr, true, true)
+    ).toBe('warsh-unaudited');
+    expect(
+      followAlongBlockReason(LinkSource.MP3QURAN_V4, asbahaniEn, true, true)
+    ).toBe('warsh-unaudited');
+  });
+
   it('drops malformed and out-of-range Warsh timing rows', () => {
     const rows = [
       { ayah: 1, word: 1, startMs: 0, endMs: 100 },
