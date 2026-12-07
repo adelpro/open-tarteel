@@ -59,7 +59,7 @@ const warsh = (catalogue.data ?? []).filter((recitation) => {
       riwayah.name,
     ]),
   ];
-  if (fields.some(isAsbahani)) {
+  if (fields.some((value) => isAsbahani(value))) {
     console.log(`excluding al-Asbahani recitation ${recitation.id}`);
     return false;
   }

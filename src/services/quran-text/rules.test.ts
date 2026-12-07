@@ -181,13 +181,15 @@ describe('Warsh al-Azraq golden verses', () => {
         .includes('بِالَاخِرَةِ')
     );
     expect(bilakhirah).toBeDefined();
+    if (!bilakhirah) return;
 
-    const overlapChar = bilakhirah!.chars.find(
+    const overlapChar = bilakhirah.chars.find(
       (c) => c.rules.includes('naql') && c.rules.includes('madd_badal')
     );
     expect(overlapChar).toBeDefined();
-    expect(overlapChar!.rule).toBe('naql');
-    expect(ruleGroupsForWord(bilakhirah!.chars, Riwaya.Warsh)).toEqual(
+    if (!overlapChar) return;
+    expect(overlapChar.rule).toBe('naql');
+    expect(ruleGroupsForWord(bilakhirah.chars, Riwaya.Warsh)).toEqual(
       new Set(['hamz', 'madd', 'lam_raa'])
     );
   });
@@ -220,7 +222,8 @@ describe('Warsh al-Azraq golden verses', () => {
         .includes('مُجْر۪يٰهَا')
     );
     expect(mujrayha).toBeDefined();
-    expect(ruleGroupsForWord(mujrayha!.chars, Riwaya.Warsh)).toEqual(
+    if (!mujrayha) return;
+    expect(ruleGroupsForWord(mujrayha.chars, Riwaya.Warsh)).toEqual(
       new Set(['qalqalah', 'lam_raa', 'taqlil'])
     );
   });

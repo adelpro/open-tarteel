@@ -153,8 +153,8 @@ describe('QuranLine', () => {
       />
     );
 
-    const coloured = [...container.querySelectorAll('span[style]')].map((el) =>
-      el.getAttribute('style')
+    const coloured = [...container.querySelectorAll('span[style]')].map(
+      (element) => element.getAttribute('style')
     );
     expect(coloured).toHaveLength(3);
     expect(coloured[0]).toContain('--tajweed-hamz');
