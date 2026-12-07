@@ -187,5 +187,24 @@ distinct in-range provider indices are counted after dropping malformed rows.
 | 50         | Abdulbasit Abdulsamad | 12059 / 12066 | 99.94%   | pass                     |
 
 Availability verification only; no Warsh timing accuracy ground truth exists.
-The corpus font covers all 62 Warsh codepoints; Amiri regular covers them too,
-Amiri Quran does not.
+All four passing recitations recite via ṭarīq al-Azraq; al-Asbahani recitations
+are explicitly excluded by both the probe and `followAlongBlockReason`. The
+corpus font covers all 62 Warsh codepoints; Amiri regular covers them too, Amiri
+Quran does not.
+
+## Warsh al-Azraq text & tajweed verification (2026-12-07)
+
+Source: `quranic-phonemizer==3.0.5` (`MIT`, `canonDigest`
+`cfd0519a9e2f1d4a190a84ea7f83709b`) run against the pinned King Fahd Warsh v2
+corpus (`ورش عن نافع عن طريق الأزرق`).
+
+| Check                                  | Result                                          |
+| -------------------------------------- | ----------------------------------------------- |
+| Exact byte-identical verse matches     | 6,214 / 6,214 (100.0%, 0 exceptions, 0 blocked) |
+| Annotated verses / total annotations   | 6,136 verses / 50,083 raw ranges                |
+| Out-of-bounds or unknown rule ranges   | 0                                               |
+| Warsh `lam` taghliz (`ص/ط/ظ + ل` only) | 275 (Lafz al-Jalalah excluded to match Hafs)    |
+| Warsh `raa` tarqeeq                    | 4,693                                           |
+| `naql` / `ibdal_hamza` / `tashil`      | 5,000 / 1,142 / 58                              |
+| `taqlil` / `imala`                     | 1,892 / 1                                       |
+| `madd_badal` / `madd_mim_al_jam`       | 1,896 / 877                                     |

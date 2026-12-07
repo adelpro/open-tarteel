@@ -472,7 +472,7 @@ export default function SettingsPage() {
               description={formatMessage({
                 id: 'settings.warshFollowAlongDescription',
                 defaultMessage:
-                  'Off by default. Enables word-by-word tracking for audited Warsh recitations only.',
+                  'Off by default. Enables word-by-word tracking for audited Warsh via al-Azraq recitations only, excluding al-Asbahani.',
               })}
             >
               <Switch

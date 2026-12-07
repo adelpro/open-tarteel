@@ -8,6 +8,17 @@ import { FOLLOW_ALONG_WARSH_V4_IDS } from '@/services/reciters/follow-along-wars
 
 interface WarshManifest {
   text: { sha256: string };
+  tajweed?: {
+    generator: string;
+    version: string;
+    tariq: string;
+    canonDigest: string;
+    sha256: string;
+    license: string;
+    annotatedVerses: number;
+    annotations: number;
+    blocked: number;
+  };
   totals: { verses: number; words: number; mapKeys: number };
 }
 
@@ -66,12 +77,14 @@ export function FollowAlongAbout() {
 
       <p>
         <FormattedMessage
-          defaultMessage="وتعمل متابعة ورش تجريبيًا، وبصورة اختيارية مغلقة افتراضيًا، لتلاوات MP3Quran v4 الموثّقة فقط ({count} تلاوات). النص القرآني لورش مكوّن من {verses} آية و{words} كلمة، من مصحف الملك فهد. لا تظهر أحكام التجويد الملونة مع ورش بعد؛ ولا يُعرض خط الآية المطبوع، بل آية كاملة."
+          defaultMessage="تتبّع ورش ميزة تجريبية معطّلة حتى تشغّلها، ومصمَّمة لرواية ورش عن نافع عن طريق الأزرق في النص القرآني وبيانات أحكام التجويد وتلاوات MP3Quran v4 الموثّقة، مع استبعاد طريق الأصبهاني ({count} تلاوات). يضمّ نص ورش {verses} آية و{words} كلمة من مصحف الملك فهد، مع {annotations} موضعًا لأحكام التجويد في {annotatedVerses} آية وفق التقليل القياسي لطريق الأزرق، وقد يقرأ القارئ بوجهٍ جائز آخر. ولا يُعرض خط السطر المطبوع لورش بعد، بل تُعرض الآية كاملة."
           id="about.followAlong.warsh"
           values={{
             count: FOLLOW_ALONG_WARSH_V4_IDS.size,
             verses: warshManifest?.totals.verses ?? '…',
             words: warshManifest?.totals.words ?? '…',
+            annotations: warshManifest?.tajweed?.annotations ?? '…',
+            annotatedVerses: warshManifest?.tajweed?.annotatedVerses ?? '…',
           }}
         />
       </p>
@@ -114,16 +127,28 @@ export function FollowAlongAbout() {
               {manifest.tajweed.sha256}
             </li>
             {warshManifest ? (
-              <li className="break-all">
-                King Fahd Warsh corpus: {warshManifest.text.sha256}
-              </li>
+              <>
+                <li className="break-all">
+                  King Fahd Warsh corpus (al-Azraq):{' '}
+                  {warshManifest.text.sha256}
+                </li>
+                {warshManifest.tajweed ? (
+                  <li className="break-all">
+                    {warshManifest.tajweed.generator}{' '}
+                    {warshManifest.tajweed.version} (
+                    {warshManifest.tajweed.tariq}, canon{' '}
+                    {warshManifest.tajweed.canonDigest}):{' '}
+                    {warshManifest.tajweed.sha256}
+                  </li>
+                ) : null}
+              </>
             ) : null}
           </ul>
         ) : null}
 
         <p className="mt-2 text-xs">
           <FormattedMessage
-            defaultMessage="النص بترخيص CC BY 3.0 وشروط تنزيل، والتجويد بترخيص CC BY 4.0، وعلامات الآيات بترخيص OFL."
+            defaultMessage="نص حفص بترخيص CC BY 3.0 وشروط تنزيل وتجويده بترخيص CC BY 4.0، وتجويد ورش من quranic-phonemizer بترخيص MIT، وعلامات الآيات بترخيص OFL."
             id="about.followAlong.licenseNote"
           />
         </p>

@@ -28,14 +28,14 @@ mode no longer draws pitch at all; see [D21](decisions.md).
   [mushaf-lines.md](mushaf-lines.md).
 - Word timings from Quran Foundation and the MP3Quran v4 recitations that pass
   the sampled word-timing probe.
-- Hafs ʿan ʿĀṣim, plus audited Warsh ʿan Nāfiʿ recitations behind an opt-in setting. Every other riwayah sees the mode disabled with a reason.
+- Hafs ʿan ʿĀṣim, plus audited Warsh ʿan Nāfiʿ via al-Azraq (`ورش عن نافع عن طريق الأزرق`) recitations behind an opt-in setting (al-Asbahani excluded). Every other riwayah sees the mode disabled with a reason.
 
 ## Non-goals
 
 - No recitation judgement, scoring, or mistake detection.
 - No full mushaf page view (only the line data is reused).
-- No timings for riwayat other than Hafs and the audited Warsh recitations.
-- No Warsh tajweed colours or printed Warsh line layout yet.
+- No timings for riwayat other than Hafs and the audited Warsh al-Azraq recitations.
+- No printed Warsh line layout yet (Warsh uses the ayah-line fallback).
 - No modified or reformatted copy of the English translation (CC BY-ND).
 - No derived npm package; this ships inside Open Tarteel.
 
@@ -49,9 +49,10 @@ mode no longer draws pitch at all; see [D21](decisions.md).
 | English       | Itqan CMS asset 9               | Al-Hilali & Khan, v1.1.1-csv.1, CC BY-ND     |
 | Word timings  | Quran Foundation                | 13 chapter reciters, OAuth                   |
 | Word timings  | MP3Quran v4                     | 168 probe-verified Hafs recitations, staging |
-| Warsh text    | QUD normalized King Fahd corpus | pinned SHA-256, 6,214 verses / 77,425 words  |
-| Warsh face    | KFGQPC Warsh Uthmanic Script    | unmodified, embedded EULA shipped verbatim   |
-| Warsh timings | MP3Quran v4                     | 4 probe-verified `warsh_an_nafi` recitations |
+| Warsh text    | QUD normalized King Fahd corpus (al-Azraq) | pinned SHA-256, 6,214 verses / 77,425 words      |
+| Warsh tajweed | quranic-phonemizer 3.0.5 (al-Azraq)        | pinned SHA-256, MIT, 50,083 spans / 6,136 verses |
+| Warsh face    | KFGQPC Warsh Uthmanic Script               | unmodified, embedded EULA shipped verbatim       |
+| Warsh timings | MP3Quran v4                                | 4 probe-verified al-Azraq recitations            |
 
 Hashes, URLs and licences: [data-sources.md](data-sources.md).
 
@@ -74,7 +75,11 @@ coverage is checked again during playback. Colours mark where a rule applies,
 not whether it was applied correctly. The Quran Foundation figure ships in the
 About page and is computed from the data, never typed by hand.
 
-Warsh is opt-in and uses the ayah-line fallback only. The ten-surah probe passed
-4 of 5 `warsh_an_nafi` recitations. No Warsh tajweed colours are shown: the
-phonemizer's Warsh workstream still reports 23 verse-level blockers, so a 100%
-letter-level overlay is not claimed.
+Warsh follow-along — both its King Fahd Qur'an text and its
+`quranic-phonemizer==3.0.5` ahkam dataset — is designed for Warsh ʿan Nāfiʿ via
+al-Azraq (`ورش عن نافع عن طريق الأزرق`), and uses the ayah-line fallback.
+Al-Asbahani recitations are excluded, and the ten-surah probe passed 4 of 5
+`warsh_an_nafi` recitations. Annotations match all 6,214 verses byte-for-byte
+with 0 blocked verses and follow the standard al-Azraq *taqlil* profile matching
+the printed King Fahd Mushaf (individual reciters may read another valid
+*khilaf* *wajh*).
