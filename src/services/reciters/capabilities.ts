@@ -193,7 +193,8 @@ const isAsbahaniMoshaf = (name?: string): boolean =>
  */
 export const followAlongBlockReason = (
   source?: LinkSource | null,
-  moshaf?: (Pick<Moshaf, 'id' | 'riwaya' | 'hasTimings'> & { name?: string }) | null,
+  moshaf?:
+    (Pick<Moshaf, 'id' | 'riwaya' | 'hasTimings'> & { name?: string }) | null,
   online = true,
   warshEnabled = false
 ): FollowAlongBlock => {
@@ -228,7 +229,8 @@ export const followAlongBlockReason = (
 
 export const canUseFollowAlong = (
   source?: LinkSource | null,
-  moshaf?: (Pick<Moshaf, 'id' | 'riwaya' | 'hasTimings'> & { name?: string }) | null,
+  moshaf?:
+    (Pick<Moshaf, 'id' | 'riwaya' | 'hasTimings'> & { name?: string }) | null,
   warshEnabled = false
 ): boolean =>
   followAlongBlockReason(source, moshaf, true, warshEnabled) === null;

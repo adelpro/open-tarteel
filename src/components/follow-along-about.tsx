@@ -129,8 +129,7 @@ export function FollowAlongAbout() {
             {warshManifest ? (
               <>
                 <li className="break-all">
-                  King Fahd Warsh corpus (al-Azraq):{' '}
-                  {warshManifest.text.sha256}
+                  King Fahd Warsh corpus (al-Azraq): {warshManifest.text.sha256}
                 </li>
                 {warshManifest.tajweed ? (
                   <li className="break-all">

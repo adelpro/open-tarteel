@@ -17,7 +17,7 @@ Re-evaluating from first principles invalidated two major assumptions from the e
    - **0 exceptions**
    - **0 text mismatches**
    - **48 distinct rule IDs** with exact character ranges, backed by authored al-Azraq classical registers (`Al-Wafi`, `Al-Nashr`, `khilaf.yaml`, `ledger.yaml`, `single_hamza.yaml`, `inclination.json`, `hamza_meetings.json`, `riwayat/warsh/lam.py`, `riwayat/warsh/raa.py`) and an internal structural validator (`validate(bundle)`).
-   The earlier "23 blockers" figure came from an older upstream workstream note rather than a live run on `3.0.5`.
+     The earlier "23 blockers" figure came from an older upstream workstream note rather than a live run on `3.0.5`.
 
 2. **Three defects were found in the paused untracked draft `scripts/quran-data/generate-warsh-tajweed.py`:**
    - **Yellow flood (`madd_tabii`):** It mapped `madd_tabii` (**40,672** occurrences) into `madd`. By contrast, Hafs `cpfair` (`data/sources/tajweed.json`) has only **9,028** `madd_2` annotations (small alif/waw/yaa & silah), not every ordinary long vowel. Mapping `madd_tabii` floods nearly every word and collides with `taqlil` (e.g., `93:1` `وَالضُّح۪ىٰ` carries both `taqlil` and `madd_tabii` on `ىٰ`).
@@ -31,13 +31,13 @@ Re-evaluating from first principles invalidated two major assumptions from the e
 
 ## 2. Candidate Paths Evaluated From the Ground Up
 
-| Path | Source / Licence | Warsh Coverage & Accuracy | Per-Riwaya Fit | Trade-offs / What You Lose | Verdict |
-|---|---|---|---|---|---|
-| **Path 1 — `quranic-phonemizer==3.0.5`** | QUD Technologies, PyPI (`MIT`), rule engine + authored Warsh al-Azraq dataset | **6,214 / 6,214 (100%)** byte-identical to our pinned QUD Warsh text; 48 rule IDs incl. all Warsh pillars (`naql`, `taqlil`, `imala`, `ibdal_hamza`, `tashil`, `madd_badal`, `madd_mim_al_jam`, `madd_leen_mahmuz`, `lam` taghliz, `raa` tarqeeq, `ishmam`); exposes `canon_digest` | High — raw rule IDs map cleanly into a Warsh ahkam profile | Only Hafs + Warsh today (no Qaloon/Duri yet); reflects one authored al-Azraq `khilaf` default profile (must disclose in About/docs); needs Python only at source-generation time (output JSON is hash-pinned so CI/builds stay Node-only) | **Recommended primary source** |
-| **Path 2 — `M97Chahboun/ahkam_tajweed`** | Rust crate `tajweed_rules` (`MIT / Apache-2.0`), Itqan `#682` | Supports Hafs + Warsh with `RuleMatch { start_index, end_index }`, **but** author candidly stated on Itqan `#682` (Post #7) that rules were written primarily via AI (Gemini) + visual checks against a printed mushaf, and reviewers flagged real bugs (`التقاء الساكنين`, `مد الصلة`, Warsh Raa exceptions) | Medium | Lower scholarly provenance than Open Tarteel's trust bar; unvalidated on King Fahd Warsh corpus encoding; adds Rust build step | **Reject as primary** (optional offline diff check only) |
-| **Path 3 — `quranpedia/tajweed-engine`** | Quranpedia team (Eng. Mahmoud Karmoul), 182 declarative Arabic rules, JS/TS/Python, Itqan `#660` | Strong scholarly authoring and clean rule/matcher/renderer split, **but** Hafs-centric today; no verified Warsh al-Azraq rule branch against our pinned King Fahd Warsh text | High conceptually, not ready for Warsh data | Cannot ship Warsh today without authoring a new Warsh rule branch ourselves | **Track for future Hafs / multi-riwaya** |
-| **Path 4 — `COLR`/`CPAL` Colour Fonts or Page-Glyph Fonts** | QPC V4 Tajweed (QUL) / SVG mushafs | Hafs page-glyph only; no open Unicode Warsh COLR font exists matching our text | Conflicts with D24 & word-synced `QuranLine` | Loses per-character rule ranges, active-word `AhkamRuleKey` highlighting, theme contrast control, and single coordinate space | **Reject** |
-| **Path 5 — Hybrid Pipeline (Path 1 + Raw Rule IDs + Golden Scholarly Audit Gate)** | Path 1 generator + pinned raw rule JSON + golden verse test suite in CI | **100%** verified text alignment + explicit regression tests on classical Warsh signature verses (`2:2`, `2:3`, `2:125`, `11:41`, `12:11`, `20:1`, `41:44`, `93:1`, etc.) + transparent khilaf documentation | Highest — decouples raw data from per-riwaya UI grouping/palettes | Slightly more upfront generator & test design than a quick hardcoded map, but prevents every bug we caught in the old draft | **Recommended execution path** |
+| Path                                                                               | Source / Licence                                                                                 | Warsh Coverage & Accuracy                                                                                                                                                                                                                                                                                     | Per-Riwaya Fit                                                    | Trade-offs / What You Lose                                                                                                                                                                                                                | Verdict                                                  |
+| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| **Path 1 — `quranic-phonemizer==3.0.5`**                                           | QUD Technologies, PyPI (`MIT`), rule engine + authored Warsh al-Azraq dataset                    | **6,214 / 6,214 (100%)** byte-identical to our pinned QUD Warsh text; 48 rule IDs incl. all Warsh pillars (`naql`, `taqlil`, `imala`, `ibdal_hamza`, `tashil`, `madd_badal`, `madd_mim_al_jam`, `madd_leen_mahmuz`, `lam` taghliz, `raa` tarqeeq, `ishmam`); exposes `canon_digest`                           | High — raw rule IDs map cleanly into a Warsh ahkam profile        | Only Hafs + Warsh today (no Qaloon/Duri yet); reflects one authored al-Azraq `khilaf` default profile (must disclose in About/docs); needs Python only at source-generation time (output JSON is hash-pinned so CI/builds stay Node-only) | **Recommended primary source**                           |
+| **Path 2 — `M97Chahboun/ahkam_tajweed`**                                           | Rust crate `tajweed_rules` (`MIT / Apache-2.0`), Itqan `#682`                                    | Supports Hafs + Warsh with `RuleMatch { start_index, end_index }`, **but** author candidly stated on Itqan `#682` (Post #7) that rules were written primarily via AI (Gemini) + visual checks against a printed mushaf, and reviewers flagged real bugs (`التقاء الساكنين`, `مد الصلة`, Warsh Raa exceptions) | Medium                                                            | Lower scholarly provenance than Open Tarteel's trust bar; unvalidated on King Fahd Warsh corpus encoding; adds Rust build step                                                                                                            | **Reject as primary** (optional offline diff check only) |
+| **Path 3 — `quranpedia/tajweed-engine`**                                           | Quranpedia team (Eng. Mahmoud Karmoul), 182 declarative Arabic rules, JS/TS/Python, Itqan `#660` | Strong scholarly authoring and clean rule/matcher/renderer split, **but** Hafs-centric today; no verified Warsh al-Azraq rule branch against our pinned King Fahd Warsh text                                                                                                                                  | High conceptually, not ready for Warsh data                       | Cannot ship Warsh today without authoring a new Warsh rule branch ourselves                                                                                                                                                               | **Track for future Hafs / multi-riwaya**                 |
+| **Path 4 — `COLR`/`CPAL` Colour Fonts or Page-Glyph Fonts**                        | QPC V4 Tajweed (QUL) / SVG mushafs                                                               | Hafs page-glyph only; no open Unicode Warsh COLR font exists matching our text                                                                                                                                                                                                                                | Conflicts with D24 & word-synced `QuranLine`                      | Loses per-character rule ranges, active-word `AhkamRuleKey` highlighting, theme contrast control, and single coordinate space                                                                                                             | **Reject**                                               |
+| **Path 5 — Hybrid Pipeline (Path 1 + Raw Rule IDs + Golden Scholarly Audit Gate)** | Path 1 generator + pinned raw rule JSON + golden verse test suite in CI                          | **100%** verified text alignment + explicit regression tests on classical Warsh signature verses (`2:2`, `2:3`, `2:125`, `11:41`, `12:11`, `20:1`, `41:44`, `93:1`, etc.) + transparent khilaf documentation                                                                                                  | Highest — decouples raw data from per-riwaya UI grouping/palettes | Slightly more upfront generator & test design than a quick hardcoded map, but prevents every bug we caught in the old draft                                                                                                               | **Recommended execution path**                           |
 
 ---
 
@@ -86,28 +86,29 @@ export interface RiwayaAhkamProfile {
 - **Other riwayat without a verified ahkam dataset (e.g., `Qaloon`):** `ahkamProfileForRiwaya(riwaya)` returns `null`, and `FollowAlongPanel` hides `AhkamRuleKey` cleanly — replacing the hardcoded `riwaya !== Riwaya.Warsh` check at `src/components/follow-along-panel.tsx:343`.
 - **Warsh profile (`Riwaya.Warsh`) — two granularity options to choose from:**
 
-#### Option W1 — Compact Warsh (9 groups: 6 shared + 3 Warsh pillars) *(Recommended)*
+#### Option W1 — Compact Warsh (9 groups: 6 shared + 3 Warsh pillars) _(Recommended)_
 
-| # | Group ID | Arabic Label | English Label | Included Raw Warsh Rule IDs |
-|---|---|---|---|---|
-| 1 | `madd` | مد | Madd | `madd_muttasil`, `madd_munfasil`, `madd_lazim`, `madd_arid_lissukun`, `madd_leen`, `madd_silah`, `madd_badal`, `madd_mim_al_jam`, `madd_leen_mahmuz`, `madd_yaa_zawaid` |
-| 2 | `ghunnah` | غنة | Ghunnah | `ghunnah_mushaddadah` |
-| 3 | `qalqalah` | قلقلة | Qalqalah | `qalqala_sughra`, `qalqala_kubra`, `qalqala_akbar` |
-| 4 | `idgham` | إدغام | Idgham | `idgham_bi_ghunnah`, `idgham_bila_ghunnah`, `idgham_shafawi`, `idgham_mutajanisayn_kamil`, `idgham_mutajanisayn_naqis`, `idgham_mutaqaribayn` |
-| 5 | `ikhfa` | إخفاء | Ikhfa | `ikhfaa`, `ikhfaa_shafawi` |
-| 6 | `iqlab` | إقلاب | Iqlab | `iqlab` |
-| 7 | `hamz` | نقل وإبدال | Naql & Ibdal | `naql`, `ibdal_hamza`, `tashil` |
-| 8 | `taqlil` | تقليل وإمالة | Taqlil & Imala | `taqlil`, `imala` |
-| 9 | `lam_raa` | تغليظ وترقيق | Lam & Raa | `warsh_lam_taghliz`, `warsh_raa_tarqeeq` |
+| #   | Group ID   | Arabic Label | English Label  | Included Raw Warsh Rule IDs                                                                                                                                             |
+| --- | ---------- | ------------ | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `madd`     | مد           | Madd           | `madd_muttasil`, `madd_munfasil`, `madd_lazim`, `madd_arid_lissukun`, `madd_leen`, `madd_silah`, `madd_badal`, `madd_mim_al_jam`, `madd_leen_mahmuz`, `madd_yaa_zawaid` |
+| 2   | `ghunnah`  | غنة          | Ghunnah        | `ghunnah_mushaddadah`                                                                                                                                                   |
+| 3   | `qalqalah` | قلقلة        | Qalqalah       | `qalqala_sughra`, `qalqala_kubra`, `qalqala_akbar`                                                                                                                      |
+| 4   | `idgham`   | إدغام        | Idgham         | `idgham_bi_ghunnah`, `idgham_bila_ghunnah`, `idgham_shafawi`, `idgham_mutajanisayn_kamil`, `idgham_mutajanisayn_naqis`, `idgham_mutaqaribayn`                           |
+| 5   | `ikhfa`    | إخفاء        | Ikhfa          | `ikhfaa`, `ikhfaa_shafawi`                                                                                                                                              |
+| 6   | `iqlab`    | إقلاب        | Iqlab          | `iqlab`                                                                                                                                                                 |
+| 7   | `hamz`     | نقل وإبدال   | Naql & Ibdal   | `naql`, `ibdal_hamza`, `tashil`                                                                                                                                         |
+| 8   | `taqlil`   | تقليل وإمالة | Taqlil & Imala | `taqlil`, `imala`                                                                                                                                                       |
+| 9   | `lam_raa`  | تغليظ وترقيق | Lam & Raa      | `warsh_lam_taghliz`, `warsh_raa_tarqeeq`                                                                                                                                |
 
 - **Why recommended:** Keeps the total legend to **9 distinct hues** (still separable in both light and dark modes without rainbow fatigue, wraps cleanly into 2 balanced rows on mobile), highlights every major pillar that distinguishes Warsh al-Azraq from Hafs, and keeps raw rule IDs in the data so splitting later is a UI-only change.
 
 #### Option W2 — Detailed Warsh (11 groups — Dar Al-Maarifah Warsh granularity)
 
 Splits Group 7 into `naql` (نقل) + `ibdal_tashil` (إبدال وتسهيل), splits Group 9 into `taghliz_lam` (تغليظ اللام) + `tarqeeq_raa` (ترقيق الراء), and optionally splits `madd_badal` (مد بدل) out of `madd` (12 groups).
+
 - **Trade-off:** Higher pedagogical specificity per rule, **but** 11–12 distinct colours degrade visual distinguishability on both light and dark surfaces and crowd the `AhkamRuleKey` bar on small mobile screens.
 
-*(Note: `ishmam` occurs only 4 times in the entire Warsh mushaf — `11:77`, `12:11`, `29:33`, `67:27`. Keep its raw ID in the JSON; either fold it into a note/uncoloured or include it in `taqlil`/special marks rather than dedicating a permanent legend slot for 4 words.)*
+_(Note: `ishmam` occurs only 4 times in the entire Warsh mushaf — `11:77`, `12:11`, `29:33`, `67:27`. Keep its raw ID in the JSON; either fold it into a note/uncoloured or include it in `taqlil`/special marks rather than dedicating a permanent legend slot for 4 words.)_
 
 ### 3.4 Visual & Design Discipline
 
@@ -135,7 +136,7 @@ Splits Group 7 into `naql` (نقل) + `ibdal_tashil` (إبدال وتسهيل), 
 ### Suggested Follow-Up Tracks (Phase 3 — Separate PRs, Not Blocking Phase 2)
 
 1. **Warsh Focus Toggle ("Warsh differences only" vs "All ahkam"):**
-   Because raw rule IDs live in the bundle and the profile registry knows which groups are Warsh-specific, a lightweight Settings or legend toggle can let learners hide the 6 shared Hafs rules and highlight *only* Warsh-specific rules (`naql`, `ibdal`, `tashil`, `taqlil`, `lam`/`raa`, `madd_badal`) when transitioning from Hafs to Warsh.
+   Because raw rule IDs live in the bundle and the profile registry knows which groups are Warsh-specific, a lightweight Settings or legend toggle can let learners hide the 6 shared Hafs rules and highlight _only_ Warsh-specific rules (`naql`, `ibdal`, `tashil`, `taqlil`, `lam`/`raa`, `madd_badal`) when transitioning from Hafs to Warsh.
 2. **Tap/Hover Word Rule Inspector:**
    Because raw rule IDs (`madd_badal`, `madd_mim_al_jam`, `naql`, `tashil`, `ibdal_hamza`, `taqlil`, `imala`) are preserved in `public/data/quran/warsh/{surah}.json`, tapping a word on pause can display its exact Arabic rule name(s) (matching `quranic-phonemizer`'s rule catalogue) with zero data-format migration.
 3. **Printed Warsh Mushaf Line Layout:**
@@ -148,28 +149,33 @@ Splits Group 7 into `naql` (نقل) + `ibdal_tashil` (إبدال وتسهيل), 
 ## 5. Phase 2 Task Breakdown (Ready Once Approved)
 
 ### Task 6: Pinned Warsh Tajweed Generator & Data Pipeline
+
 - **Files:** Replace `scripts/quran-data/generate-warsh-tajweed.py`, modify `scripts/quran-data/sources.mjs`, `scripts/quran-data/build-warsh.mjs`, `scripts/quran-data/verify.mjs`, `package.json`.
 - Generate and pin `data/sources/warsh-tajweed.json` (raw rule IDs, `warsh_lam_taghliz`, `warsh_raa_tarqeeq`, excluding `madd_tabii` and orthographic noise).
 - Merge annotations into `public/data/quran/warsh/{1..114}.json`, publish tajweed digest + `canonDigest` + counts in `public/data/quran/warsh/manifest.json`.
 - Add build-time verification gates: 6,214/6,214 verses matched, 0 out-of-bounds ranges, 0 unknown raw rule IDs, byte-identical regeneration.
 
 ### Task 7: Per-Riwaya Ahkam Registry, Multi-Rule Overlap & UI Wiring
+
 - **Files:** Modify `src/services/quran-text/rules.ts`, `src/services/quran-text/rules.test.ts`, `src/services/follow-along/ahkam.ts`, `src/services/follow-along/ahkam.test.ts`, `src/components/quran-line.tsx`, `src/components/quran-line.test.tsx`, `src/components/ahkam-rule-key.tsx`, `src/components/tajweed-legend.tsx`, `src/components/tajweed-legend.test.tsx`, `src/components/follow-along-panel.tsx`, `src/components/follow-along-panel.test.tsx`, CSS theme tokens.
 - Implement `ahkamProfileForRiwaya(riwaya)` with `Hafs` (6 groups, unchanged) and `Warsh` (chosen option W1 or W2) profiles, plus `null` for unsupported riwayat.
 - Preserve multi-rule overlaps (`AyahChar.rules`) + explicit per-riwaya precedence for character colouring.
 - Add golden scholarly verse tests (`2:2`, `2:3`, `2:125`, `11:41`, `12:11`, `20:1`, `41:44`, `93:1`) and verify contrast on light/dark themes.
 
 ### Task 8: Reciter Filters Modal Double Scrollbar Fix
+
 - **Files:** Modify `src/components/reciter-filters.tsx` (and add/update component test).
 - Replace hardcoded `calc(80dvh - 7rem)` with `open:flex open:flex-col overflow-hidden` dialog + `shrink-0` header/footer + single `min-h-0 flex-1 overflow-y-auto` body.
 - Verify single scrollbar on desktop (1296×894) and mobile viewports via browser check.
 
 ### Task 9: Documentation, About Page & Translations
+
 - **Files:** Modify `docs/follow-along/decisions.md`, `docs/follow-along/data-sources.md`, `docs/follow-along/audit-results.md`, `docs/follow-along/README.md`, `src/components/follow-along-about.tsx`, `src/locales/{ar,en,de}.json`.
 - Run all Arabic copy through `uslub` (`run_gate` + `fasaha`).
 - Read all Warsh tajweed counts and hashes from `public/data/quran/warsh/manifest.json` (never hardcoded).
 
 ### Task 10: Full Verification, Rebuild & Deploy
+
 - Run `yarn data:verify`, `yarn lint`, `npx tsc --noemit`, `npx vitest --run`.
 - Browser-verify Warsh ahkam rendering + legend + filter modal on desktop and mobile.
 - Rebuild OpenNext bundle and deploy to `https://open-tarteel.adelpro.workers.dev` and smoke-test live endpoints.

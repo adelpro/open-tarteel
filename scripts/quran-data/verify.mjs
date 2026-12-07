@@ -314,7 +314,11 @@ check(
   warshAnnotatedVerses,
   EXPECTED_WARSH.annotatedVerses
 );
-check('warsh counted annotations', warshAnnotations, EXPECTED_WARSH.annotations);
+check(
+  'warsh counted annotations',
+  warshAnnotations,
+  EXPECTED_WARSH.annotations
+);
 check('warsh invalid ranges', warshInvalidRanges, 0);
 check('warsh unknown rules', warshUnknownRules, 0);
 

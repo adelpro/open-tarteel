@@ -168,16 +168,17 @@ describe('Warsh al-Azraq golden verses', () => {
       new Set(['hamz'])
     );
     expect(
-      salah.chars.some(
-        (c) => c.ch === 'ل' && c.rule === 'warsh_lam_taghliz'
-      )
+      salah.chars.some((c) => c.ch === 'ل' && c.rule === 'warsh_lam_taghliz')
     ).toBe(true);
   });
 
   it('2:3 gives naql visual precedence over madd_badal while keeping both in ruleGroupsForWord', () => {
     const words = ayahWordChars(loadWarsh(2).ayahs[2], Riwaya.Warsh);
     const bilakhirah = words.find((w) =>
-      w.chars.map((c) => c.ch).join('').includes('بِالَاخِرَةِ')
+      w.chars
+        .map((c) => c.ch)
+        .join('')
+        .includes('بِالَاخِرَةِ')
     );
     expect(bilakhirah).toBeDefined();
 
@@ -213,7 +214,10 @@ describe('Warsh al-Azraq golden verses', () => {
   it('11:41 marks qalqalah, raa tarqeeq, and taqlil on مُجْر۪يٰهَا', () => {
     const words = ayahWordChars(loadWarsh(11).ayahs[40], Riwaya.Warsh);
     const mujrayha = words.find((w) =>
-      w.chars.map((c) => c.ch).join('').includes('مُجْر۪يٰهَا')
+      w.chars
+        .map((c) => c.ch)
+        .join('')
+        .includes('مُجْر۪يٰهَا')
     );
     expect(mujrayha).toBeDefined();
     expect(ruleGroupsForWord(mujrayha!.chars, Riwaya.Warsh)).toEqual(
@@ -226,9 +230,9 @@ describe('Warsh al-Azraq golden verses', () => {
     expect(ruleGroupsForWord(surah20[0].chars, Riwaya.Warsh)).toEqual(
       new Set(['taqlil'])
     );
-    expect(ruleGroupsForWord(surah20[surah20.length - 1].chars, Riwaya.Warsh)).toEqual(
-      new Set(['taqlil'])
-    );
+    expect(
+      ruleGroupsForWord(surah20[surah20.length - 1].chars, Riwaya.Warsh)
+    ).toEqual(new Set(['taqlil']));
     expect(ruleGroupsForWord(surah20[4].chars, Riwaya.Warsh)).toEqual(
       new Set(['madd'])
     );

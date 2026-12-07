@@ -146,11 +146,13 @@ const WARSH_PROFILE: RiwayaAhkamProfile = {
   ruleToGroup: WARSH_RULE_GROUPS,
 };
 
-const AHKAM_SET_BY_RIWAYA: ReadonlyMap<Riwaya, ReadonlySet<TajweedGroup>> =
-  new Map([
-    [Riwaya.Hafs, new Set(AHKAM_GROUPS)],
-    [Riwaya.Warsh, new Set(WARSH_AHKAM_GROUPS)],
-  ]);
+const AHKAM_SET_BY_RIWAYA: ReadonlyMap<
+  Riwaya,
+  ReadonlySet<TajweedGroup>
+> = new Map([
+  [Riwaya.Hafs, new Set(AHKAM_GROUPS)],
+  [Riwaya.Warsh, new Set(WARSH_AHKAM_GROUPS)],
+]);
 
 export function ahkamProfileForRiwaya(
   riwaya: Riwaya

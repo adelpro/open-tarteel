@@ -141,7 +141,11 @@ describe('QuranLine', () => {
             chars: [
               { ch: 'َا', rule: 'naql', rules: ['naql', 'madd_badal'] },
               { ch: 'ىٰ', rule: 'taqlil', rules: ['taqlil'] },
-              { ch: 'ل', rule: 'warsh_lam_taghliz', rules: ['warsh_lam_taghliz'] },
+              {
+                ch: 'ل',
+                rule: 'warsh_lam_taghliz',
+                rules: ['warsh_lam_taghliz'],
+              },
               { ch: 'نّ', rule: 'ishmam', rules: ['ishmam'] },
             ],
           },
