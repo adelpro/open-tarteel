@@ -111,9 +111,9 @@ export default function ReciterFilters({
         onClick={(event) => {
           if (event.target === dialogRef.current) setOpen(false);
         }}
-        className="fixed inset-x-0 bottom-0 top-auto m-0 mx-auto w-full max-w-[520px] rounded-t-[20px] border-t border-border bg-surface p-0 text-ink backdrop:bg-scrim lg:inset-0 lg:m-auto lg:h-fit lg:max-h-[80dvh] lg:max-w-md lg:rounded-card lg:border"
+        className="fixed inset-x-0 bottom-0 top-auto m-0 mx-auto max-h-[85dvh] w-full max-w-[520px] overflow-hidden rounded-t-[20px] border-t border-border bg-surface p-0 text-ink backdrop:bg-scrim open:flex open:flex-col lg:inset-0 lg:m-auto lg:max-h-[80dvh] lg:max-w-md lg:rounded-card lg:border"
       >
-        <div className="flex h-14 items-center justify-between border-b border-border px-4">
+        <div className="flex h-14 shrink-0 items-center justify-between border-b border-border px-4">
           <h2 id={titleId} className="text-[16px] font-bold">
             {formatMessage({ id: 'filters.title', defaultMessage: 'Filters' })}
           </h2>
@@ -130,7 +130,7 @@ export default function ReciterFilters({
           </button>
         </div>
 
-        <div className="max-h-[60dvh] overflow-y-auto overflow-x-hidden overscroll-contain px-2 py-2 lg:max-h-[calc(80dvh-7rem)]">
+        <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain px-2 py-2">
           <FilterAccordion
             title={formatMessage({
               id: 'filters.sources',
@@ -234,7 +234,7 @@ export default function ReciterFilters({
           </div>
         </div>
 
-        <div className="flex items-center justify-between gap-3 border-t border-border p-3 pb-[max(12px,env(safe-area-inset-bottom))]">
+        <div className="flex shrink-0 items-center justify-between gap-3 border-t border-border p-3 pb-[max(12px,env(safe-area-inset-bottom))]">
           <button
             type="button"
             onClick={clearAll}

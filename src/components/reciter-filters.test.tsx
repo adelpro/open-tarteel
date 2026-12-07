@@ -135,4 +135,23 @@ describe('ReciterFilters', () => {
     expect(localStorage.getItem('filters-riwayat-open')).toBe('false');
     expect(localStorage.getItem('filters-sources-open')).toBeNull();
   });
+
+  it('keeps a single scroll container inside an open flex-column dialog', () => {
+    renderFilters();
+
+    const dialog = screen.getByRole('dialog');
+    expect(dialog.className).toContain('open:flex');
+    expect(dialog.className).toContain('open:flex-col');
+    expect(dialog.className).toContain('overflow-hidden');
+    expect(dialog.className).not.toContain('lg:h-fit');
+
+    const children = [...dialog.children] as HTMLElement[];
+    expect(children).toHaveLength(3);
+    expect(children[0].className).toContain('shrink-0');
+    expect(children[1].className).toContain('min-h-0');
+    expect(children[1].className).toContain('flex-1');
+    expect(children[1].className).toContain('overflow-y-auto');
+    expect(children[1].className).not.toContain('calc(80dvh');
+    expect(children[2].className).toContain('shrink-0');
+  });
 });
