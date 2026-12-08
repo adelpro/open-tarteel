@@ -84,17 +84,19 @@ content with integer times.
 
 ## 5. Word timings: MP3Quran v4
 
-| Field     | Value                                                                      |
-| --------- | -------------------------------------------------------------------------- |
-| Endpoint  | `/v4/recitations/{id}/surahs/{n}/word-timings`                             |
-| Host      | `api-staging.mp3quran.net`, **no production host exists**                  |
-| Flag      | `NEXT_PUBLIC_ENABLE_MP3QURAN_V4`, beta in the capability registry          |
-| Catalogue | 297 recitations, 235 Hafs                                                  |
-| Shape     | `data.words = [[ayah, position, start, end, flag]]`, `data.estimated = []` |
-| Basmala   | `ayah: 0` row in `ayah-timings`; absent for surah 1 and surah 9            |
+| Field     | Value                                                                       |
+| --------- | --------------------------------------------------------------------------- |
+| Endpoint  | `/v4/recitations/{code}/surahs/{n}/word-timings`                            |
+| Host      | `api.mp3quran.net` (production v4 API; docs at `docs.mp3quran.net`)         |
+| Flag      | `NEXT_PUBLIC_ENABLE_MP3QURAN_V4`                                            |
+| Catalogue | 299 recitations, 236 Hafs                                                   |
+| Shape     | `data.words = [[ayah, position, start, end, occurrence]]`, `data.estimated` |
+| Basmala   | `ayah: 0` row in `ayah-timings`, `-1` istiadhah; absent for surah 1 and 9   |
 
-`flag` was `1` in every sampled row and `estimated` was always empty; both are
-undocumented, so neither is relied upon.
+`occurrence` counts repeated phrases (`1`, `2`, …); `repairAyah` keeps every
+occurrence. Quran Foundation single-surah timings also deduplicate `ayah` +
+`word` segments into one upstream call and cache publicly for 24h at the API
+route (`max-age=86400, stale-while-revalidate=604800`).
 
 ## 6. Printed line layout: Quran Foundation
 
@@ -170,7 +172,7 @@ so the credits section works offline.
 ## 9. Warsh sources (experimental — Warsh via al-Azraq / ورش عن نافع عن طريق الأزرق)
 
 Both the Warsh Qur'an text and the Warsh ahkam tajweed dataset (as well as the
-four audited MP3Quran v4 recitations) are designed specifically for **Warsh ʿan
+twelve audited MP3Quran v4 recitations) are designed specifically for **Warsh ʿan
 Nāfiʿ via ṭarīq al-Azraq (`ورش عن نافع عن طريق الأزرق`)**. The King Fahd Warsh
 text carries al-Azraq _taqlil_ dots (`U+06EA`) and _badal_/_naql_ orthography,
 and the ahkam registers are authored for al-Azraq; ṭarīq al-Asbahani is
@@ -183,7 +185,7 @@ explicitly excluded in both `scripts/probe-warsh-v4.mjs` and
 | Tajweed (ahkam)  | `quranic-phonemizer==3.0.5` (`MIT`) → `data/sources/warsh-tajweed.json`                                                                                     | SHA-256 `52af8dd130d4ea90e6c2a4f34a1cc9cea6d826b93de008f291ddbdbc1a71846f`, `canonDigest` `cfd0519a9e2f1d4a190a84ea7f83709b`; 6,214 / 6,214 exact byte matches (0 blocked), 50,083 raw annotations across 6,136 verses; follows the default al-Azraq _taqlil_ profile matching the King Fahd Mushaf; excludes `madd_tabii`, `madd_iwad`, `idgham_mutamathilayn`, orthographic/silent marks, and Lafz al-Jalalah `tafkheem` (matching Hafs); `ishmam` (4 occurrences) is stored raw and left uncoloured |
 | Scripture face   | KFGQPC Warsh Uthmanic Script (unmodified)                                                                                                                   | SHA-256 `57e48b5ac7bd7c17fb1f727853376dc9fd01e49d7cfad4dc851981991159cca1`; EULA shipped at `public/fonts/KFGQPC-WARSH-EULA.txt` (use/copy/distribute free, no modification or sale)                                                                                                                                                                                                                                                                                                                   |
 | Alternative face | Amiri regular (OFL 1.1)                                                                                                                                     | Covers all 62 Warsh corpus codepoints; Amiri **Quran** is not used (lacks `U+065E` and `U+06D2`)                                                                                                                                                                                                                                                                                                                                                                                                       |
-| Word timings     | MP3Quran v4 `warsh_an_nafi` recitations                                                                                                                     | 5 in catalogue; 4 al-Azraq recitations pass the ten-surah probe (`14`, `16`, `27`, `50`), generated at `src/services/reciters/follow-along-warsh-v4-ids.generated.ts`; al-Asbahani recitations are excluded                                                                                                                                                                                                                                                                                            |
+| Word timings     | MP3Quran v4 `warsh_an_nafi` recitations                                                                                                                     | 17 in production catalogue (16 after excluding `tariq.code === 'asbahani'`); 12 al-Azraq recitations pass the ten-surah probe + `alignment.text_source.edition === 'warsh'`, stored as permanent `recitation.code` entries in `src/services/reciters/follow-along-warsh-v4-ids.generated.ts`                                                                                                                                                                                                           |
 | Ayah map         | `public/data/quran/warsh/ayah-map.json`                                                                                                                     | Identity over the 6,214 v4 Warsh ayat; unknown keys resolve to `null`                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 
 The build verifies all 62 Warsh corpus codepoints against the bundled font's

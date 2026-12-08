@@ -3,7 +3,7 @@ import { HttpStatusError } from '@/services/reciters/shared-fetch';
 import type { AyahTiming, TimingProvider, WordTimingProvider } from './types';
 import { parseMp3quranV4Words } from './word-timings';
 
-const DEFAULT_BASE = 'https://api-staging.mp3quran.net/v4';
+const DEFAULT_BASE = 'https://api.mp3quran.net/v4';
 
 const base = (): string => process.env.MP3QURAN_V4_BASE_URL || DEFAULT_BASE;
 
@@ -19,9 +19,9 @@ export const mp3QuranV4Timings: TimingProvider = {
       `${base()}/recitations/${moshaf.recitationCode}/surahs/${surah}/ayah-timings`
     );
     if (!response.ok) {
-      if (response.status === 429) {
+      if (response.status === 429 || response.status === 503) {
         throw new HttpStatusError(
-          429,
+          response.status,
           response.headers?.get?.('retry-after') ?? null
         );
       }
@@ -52,9 +52,9 @@ export const mp3QuranV4WordTimings: WordTimingProvider = {
       `${base()}/recitations/${moshaf.recitationCode}/surahs/${surah}/word-timings`
     );
     if (!response.ok) {
-      if (response.status === 429) {
+      if (response.status === 429 || response.status === 503) {
         throw new HttpStatusError(
-          429,
+          response.status,
           response.headers?.get?.('retry-after') ?? null
         );
       }

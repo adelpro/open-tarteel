@@ -33,6 +33,15 @@ export const fetchWithTimeout = (
 const defaultDelay = (ms: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, ms));
 
+const MAX_RETRY_AFTER_MS = 10_000;
+
+const parseRetryAfterMs = (retryAfter: string | null): number | null => {
+  if (!retryAfter) return null;
+  const seconds = Number(retryAfter);
+  if (!Number.isFinite(seconds) || seconds < 0) return null;
+  return Math.min(seconds * 1000, MAX_RETRY_AFTER_MS);
+};
+
 export const retryFetch = async (
   url: string,
   maxAttempts = 3,
@@ -55,7 +64,21 @@ export const retryFetch = async (
       return response;
     } catch (error) {
       lastError = error instanceof Error ? error : new Error(String(error));
-      await delayFunction(2 ** index * 1000);
+      if (
+        error instanceof HttpStatusError &&
+        error.status >= 400 &&
+        error.status < 500 &&
+        error.status !== 429
+      ) {
+        throw error;
+      }
+      if (index === maxAttempts - 1) break;
+      const headerDelay =
+        error instanceof HttpStatusError &&
+        (error.status === 429 || error.status === 503)
+          ? parseRetryAfterMs(error.retryAfter)
+          : null;
+      await delayFunction(headerDelay ?? 2 ** index * 1000);
     }
   }
 

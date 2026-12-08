@@ -58,23 +58,23 @@ export async function getChapterAudioFile(
 }
 
 function toSegment(
-  t: QfVerseTimestamp,
+  timestamp: QfVerseTimestamp,
   surah: number,
   audioSource: string
 ): TahfeezSegment {
-  const [, ayahString] = t.verse_key.split(':');
+  const [, ayahString] = timestamp.verse_key.split(':');
   return {
     surah,
     ayah: Number(ayahString),
     audioSource,
-    startMs: t.timestamp_from,
-    endMs: t.timestamp_to, // مش duration، راجع الشرح اللي فات
+    startMs: timestamp.timestamp_from,
+    endMs: timestamp.timestamp_to,
   };
 }
 
 /**
- * بيرجع segments لسورة واحدة، أو null لو الريسايتر ده معندوش توقيت
- * (زي ما شرحنا: timestamps مش مضمونة حتى مع quran.foundation نفسه)
+ * Returns ayah segments for one surah, or `null` when the reciter publishes
+ * no timestamps (allowing the caller to fall back to Qurani.ai).
  */
 export async function getSurahTahfeezSegments(
   chapterReciterId: number,
@@ -82,25 +82,9 @@ export async function getSurahTahfeezSegments(
 ): Promise<TahfeezSegment[] | null> {
   const audioFile = await getChapterAudioFile(chapterReciterId, chapterNumber);
   if (!audioFile.timestamps || audioFile.timestamps.length === 0) {
-    return null; // fallback لـ qurani.ai هيتفعل من هنا
+    return null;
   }
-  return audioFile.timestamps.map((t) =>
-    toSegment(t, chapterNumber, audioFile.audio_url)
+  return audioFile.timestamps.map((timestamp) =>
+    toSegment(timestamp, chapterNumber, audioFile.audio_url)
   );
-}
-
-/**
- * Raw per-verse word segments, untouched. Follow-along needs the `segments`
- * arrays that {@link getSurahTahfeezSegments} discards when it flattens to
- * ayah bounds; parsing and validation happen in `parseQuranFoundationWords`.
- */
-export async function getSurahWordTimestamps(
-  chapterReciterId: number,
-  chapterNumber: number
-): Promise<QfWordTimestamp[]> {
-  const audioFile = await getChapterAudioFile(chapterReciterId, chapterNumber);
-  return (audioFile.timestamps ?? []).map(({ verse_key, segments }) => ({
-    verse_key,
-    segments,
-  }));
 }

@@ -43,12 +43,15 @@ describe('getProviderBadges', () => {
     ).toContain('word');
   });
 
-  it('puts the beta badge first for MP3Quran v4', () => {
-    expect(
-      getProviderBadges(getCapabilities(LinkSource.MP3QURAN_V4)).map(
-        (b) => b.key
-      )
-    ).toEqual(['beta', 'follow-along', 'timing', 'word']);
+  it('excludes beta and wordAudio once MP3Quran v4 is on production', () => {
+    const capabilities = getCapabilities(LinkSource.MP3QURAN_V4);
+    expect(capabilities.beta).toBe(false);
+    expect(capabilities.wordAudio).toBe(false);
+    expect(getProviderBadges(capabilities).map((b) => b.key)).toEqual([
+      'follow-along',
+      'timing',
+      'word',
+    ]);
   });
 
   it('does not let the provider badge imply every reciter is enabled', () => {

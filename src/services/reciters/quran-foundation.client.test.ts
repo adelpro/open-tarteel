@@ -4,6 +4,7 @@ import {
   qfFetch,
   resetQuranFoundationClientCache,
 } from './quran-foundation.client';
+import { HttpStatusError } from './shared-fetch';
 
 describe('quran-foundation.client', () => {
   beforeEach(() => {
@@ -136,6 +137,35 @@ describe('quran-foundation.client', () => {
       await qfFetch('/api/retry');
 
       expect(fetchMock).toHaveBeenCalledTimes(4);
+    });
+
+    it('preserves HttpStatusError status and Retry-After on 429 and 503', async () => {
+      const fetchMock = vi.mocked(fetch);
+      vi.useFakeTimers();
+
+      fetchMock.mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: () =>
+          Promise.resolve({ access_token: 'fresh-token', expires_in: 3600 }),
+      } as Response);
+
+      fetchMock.mockResolvedValue({
+        ok: false,
+        status: 503,
+        headers: new Headers({ 'retry-after': '12' }),
+      } as unknown as Response);
+
+      const pending = qfFetch('/api/throttled');
+      const assertion = expect(pending).rejects.toMatchObject({
+        name: 'HttpStatusError',
+        status: 503,
+        retryAfter: '12',
+      } satisfies Partial<HttpStatusError>);
+
+      await vi.runAllTimersAsync();
+      await assertion;
+      vi.useRealTimers();
     });
   });
 });

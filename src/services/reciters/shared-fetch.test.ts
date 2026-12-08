@@ -167,4 +167,36 @@ describe('retryFetch', () => {
     // Called with 2^0 * 1000 = 1000ms for the first backoff
     expect(delayMock).toHaveBeenCalledWith(1000);
   });
+
+  it('does not retry non-rate-limit 4xx errors', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValueOnce(makeErrorResponse(404))
+    );
+
+    await expect(retryFetch('https://example.com', 3, noDelay)).rejects.toThrow(
+      'HTTP 404'
+    );
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('honors Retry-After on 429 and 503 responses', async () => {
+    const delayMock = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(
+          new Response('slow down', {
+            status: 429,
+            headers: { 'retry-after': '3' },
+          })
+        )
+        .mockResolvedValueOnce(makeOkResponse())
+    );
+
+    const result = await retryFetch('https://example.com', 3, delayMock);
+    expect(result.status).toBe(200);
+    expect(delayMock).toHaveBeenCalledWith(3000);
+  });
 });

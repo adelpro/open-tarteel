@@ -114,20 +114,20 @@ export const PROVIDER_CAPABILITIES: Record<LinkSource, ProviderCapabilities> = {
   [LinkSource.MP3QURAN_V4]: {
     id: LinkSource.MP3QURAN_V4,
     label: { ar: 'MP3 Quran v4', en: 'MP3 Quran v4' },
-    beta: true,
+    beta: false,
     followAlong: true,
     timing: 'word',
     timingCoverage: 'partial',
     timingIntegration: 'implemented',
     names: 'ar+en',
     riwayah: { multiple: true, qiraah: true },
-    audioTiers: ['original', 'mp3_64', 'opus_48'],
-    wordAudio: true,
+    audioTiers: ['original'],
+    wordAudio: false,
     auth: 'none',
     cors: 'open',
     download: true,
-    docsUrl: 'https://docs-staging.mp3quran.net',
-    verifiedAt: '2026-11-06',
+    docsUrl: 'https://docs.mp3quran.net',
+    verifiedAt: '2026-12-08',
   },
 };
 
@@ -183,8 +183,16 @@ export type FollowAlongBlock =
  * Al-Asbahani recordings follow a distinct tariq (no taqlil, no lam taghliz,
  * qasr al-badal) that conflicts with our pinned al-Azraq Warsh text/ahkam.
  */
-const isAsbahaniMoshaf = (name?: string): boolean =>
-  /asbahani|اصبهاني|أصبهاني/i.test(name ?? '');
+const isAsbahaniMoshaf = (
+  moshaf?: Pick<Moshaf, 'tariqCode' | 'tariqName'> & { name?: string }
+): boolean =>
+  moshaf?.tariqCode === 'asbahani' ||
+  /asbahani|اصبهاني|أصبهاني/i.test(
+    `${moshaf?.tariqName ?? ''} ${moshaf?.name ?? ''}`
+  );
+
+const allowlistKey = (moshaf: Pick<Moshaf, 'id' | 'recitationCode'>): string =>
+  moshaf.recitationCode ?? moshaf.id;
 
 /**
  * Why the mode cannot run, or null when it can. Ordered so the most basic
@@ -194,7 +202,18 @@ const isAsbahaniMoshaf = (name?: string): boolean =>
 export const followAlongBlockReason = (
   source?: LinkSource | null,
   moshaf?:
-    (Pick<Moshaf, 'id' | 'riwaya' | 'hasTimings'> & { name?: string }) | null,
+    | (Pick<
+        Moshaf,
+        | 'id'
+        | 'riwaya'
+        | 'hasTimings'
+        | 'recitationCode'
+        | 'tariqCode'
+        | 'tariqName'
+      > & {
+        name?: string;
+      })
+    | null,
   online = true,
   warshEnabled = false
 ): FollowAlongBlock => {
@@ -204,8 +223,8 @@ export const followAlongBlockReason = (
   if (moshaf.riwaya === Riwaya.Warsh) {
     if (
       source !== LinkSource.MP3QURAN_V4 ||
-      !FOLLOW_ALONG_WARSH_V4_IDS.has(moshaf.id) ||
-      isAsbahaniMoshaf(moshaf.name) ||
+      !FOLLOW_ALONG_WARSH_V4_IDS.has(allowlistKey(moshaf)) ||
+      isAsbahaniMoshaf(moshaf) ||
       !warshEnabled
     ) {
       return 'warsh-unaudited';
@@ -220,7 +239,7 @@ export const followAlongBlockReason = (
   }
   if (
     source === LinkSource.MP3QURAN_V4 &&
-    !FOLLOW_ALONG_V4_RECITER_IDS.has(moshaf.id)
+    !FOLLOW_ALONG_V4_RECITER_IDS.has(allowlistKey(moshaf))
   ) {
     return 'unaudited';
   }

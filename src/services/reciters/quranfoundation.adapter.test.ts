@@ -198,6 +198,45 @@ describe('QuranFoundationAdapter', () => {
       expect(reciter.moshaf.riwaya).toBe(Riwaya.Hafs);
     });
 
+    it('normalizes genuine styles and ignores Kids repeat', async () => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockImplementation((url: string) => {
+          if (url.includes('chapter_reciters')) {
+            return makeFetchResponse({
+              reciters: [
+                {
+                  id: 1,
+                  name: 'Abdul Basit',
+                  style: { name: 'Mujawwad' },
+                  qirat: { name: 'Hafs' },
+                },
+                {
+                  id: 12,
+                  name: 'Husary',
+                  style: { name: 'Muallim' },
+                  qirat: { name: 'Hafs' },
+                },
+                {
+                  id: 168,
+                  name: 'Minshawi',
+                  style: { name: 'Kids repeat' },
+                  qirat: { name: 'Hafs' },
+                },
+              ],
+            });
+          }
+          return makeFetchResponse({ access_token: 't', expires_in: 3600 });
+        })
+      );
+      const reciters = await QuranFoundationAdapter.getReciters('ar');
+      expect(reciters.map((reciter) => reciter.moshaf.style)).toEqual([
+        'mujawwad',
+        'muallim',
+        undefined,
+      ]);
+    });
+
     it('defaults riwaya to Hafs when qirat is missing', async () => {
       vi.stubGlobal(
         'fetch',

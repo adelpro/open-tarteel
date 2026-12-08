@@ -8,6 +8,7 @@ import {
   mp3QuranV4WordTimings,
 } from './mp3quran-v4.timings';
 import {
+  getQuranFoundationTimingBundle,
   quranFoundationTimings,
   quranFoundationWordTimings,
 } from './quranfoundation.timings';
@@ -36,7 +37,7 @@ const wordProviders: Partial<Record<LinkSource, WordTimingProvider>> = {
   [LinkSource.MP3QURAN_V4]: mp3QuranV4WordTimings,
 };
 
-export const getSurahTimings = async (
+const getSurahTimings = async (
   source: LinkSource,
   moshaf: Moshaf,
   surah: number
@@ -46,7 +47,7 @@ export const getSurahTimings = async (
   return provider.getSurahTimings(moshaf, surah);
 };
 
-export const getSurahWordTimings = async (
+const getSurahWordTimings = async (
   source: LinkSource,
   moshaf: Moshaf,
   surah: number
@@ -54,6 +55,26 @@ export const getSurahWordTimings = async (
   const provider = wordProviders[source];
   if (!provider) return [];
   return provider.getSurahWordTimings(moshaf, surah);
+};
+
+export type SurahTimingBundle = {
+  timings: AyahTiming[];
+  words: WordTiming[];
+};
+
+export const getSurahTimingBundle = async (
+  source: LinkSource,
+  moshaf: Moshaf,
+  surah: number
+): Promise<SurahTimingBundle> => {
+  if (source === LinkSource.QURAN_FOUNDATION) {
+    return getQuranFoundationTimingBundle(moshaf, surah);
+  }
+  const [timings, words] = await Promise.all([
+    getSurahTimings(source, moshaf, surah),
+    getSurahWordTimings(source, moshaf, surah),
+  ]);
+  return { timings, words };
 };
 
 export type { AyahTiming, TimingProvider, WordTiming, WordTimingProvider };

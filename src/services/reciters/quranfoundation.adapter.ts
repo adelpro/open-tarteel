@@ -1,6 +1,7 @@
 import { Language } from '@/constants/language';
 import type { Moshaf, Playlist, Reciter } from '@/types';
 import { LinkSource, Riwaya } from '@/types';
+import { normalizeRecitationStyle } from '@/utils/recitation-meta';
 
 import {
   qfFetch,
@@ -69,6 +70,7 @@ const mapReciter = (
 ): Reciter | null => {
   const name = resolveReciterName(reciter, lang);
   if (!name) return null;
+  const style = normalizeRecitationStyle(reciter.style?.name);
 
   return {
     id: `${LinkSource.QURAN_FOUNDATION}-${reciter.id}`,
@@ -82,6 +84,7 @@ const mapReciter = (
       // Most chapter recitations have all 114; the lazy detail replaces this
       // with the real track count.
       surah_total: '114',
+      ...(style ? { style } : {}),
       // The 114 audio files are loaded on selection, not in the catalog.
       playlist: [],
     },

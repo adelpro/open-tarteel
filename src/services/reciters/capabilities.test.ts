@@ -75,16 +75,28 @@ describe('canUseFollowAlong', () => {
   const moshaf = (
     id = '1',
     riwaya: Riwaya = Riwaya.Hafs,
-    hasTimings = true
-  ): { id: string; riwaya: Riwaya; hasTimings: boolean } => ({
+    hasTimings = true,
+    recitationCode?: string
+  ): {
+    id: string;
+    riwaya: Riwaya;
+    hasTimings: boolean;
+    recitationCode?: string;
+  } => ({
     id,
     riwaya,
     hasTimings,
+    ...(recitationCode ? { recitationCode } : {}),
   });
 
   it('accepts both providers that publish word timings', () => {
     expect(canUseFollowAlong(LinkSource.QURAN_FOUNDATION, moshaf())).toBe(true);
-    expect(canUseFollowAlong(LinkSource.MP3QURAN_V4, moshaf('118'))).toBe(true);
+    expect(
+      canUseFollowAlong(
+        LinkSource.MP3QURAN_V4,
+        moshaf('113', Riwaya.Hafs, true, 'mahmoud-husary/r1')
+      )
+    ).toBe(true);
   });
 
   it('rejects providers without word timings', () => {
@@ -98,7 +110,10 @@ describe('canUseFollowAlong', () => {
       canUseFollowAlong(LinkSource.QURAN_FOUNDATION, moshaf('1', Riwaya.Warsh))
     ).toBe(false);
     expect(
-      canUseFollowAlong(LinkSource.MP3QURAN_V4, moshaf('118', Riwaya.Qaloon))
+      canUseFollowAlong(
+        LinkSource.MP3QURAN_V4,
+        moshaf('113', Riwaya.Qaloon, true, 'mahmoud-husary/r1')
+      )
     ).toBe(false);
   });
 
@@ -128,23 +143,23 @@ describe('canUseFollowAlong', () => {
     );
   });
 
-  it('keeps every originally audited v4 recitation in the probed set', () => {
+  it('keeps every originally audited v4 recitation code in the probed set', () => {
     expect(FOLLOW_ALONG_V4_RECITER_IDS.size).toBeGreaterThanOrEqual(12);
-    for (const id of [
-      '4',
-      '5',
-      '24',
-      '29',
-      '30',
-      '49',
-      '52',
-      '86',
-      '89',
-      '107',
-      '113',
-      '118',
+    for (const code of [
+      'abdulbasit-abdulsamad/r1',
+      'abdulrahman-sudais/r1',
+      'abubakr-shatri/r1',
+      'ahmad-ajmi/r1',
+      'hani-rifai/r1',
+      'khalifa-tunaiji/r1',
+      'mahmoud-husary/r1',
+      'mishary-alafasy/r1',
+      'muhammad-minshawi/r1',
+      'saad-ghamdi/r1',
+      'saud-shuraim/r1',
+      'yasser-dosari/r1',
     ]) {
-      expect(FOLLOW_ALONG_V4_RECITER_IDS).toContain(id);
+      expect(FOLLOW_ALONG_V4_RECITER_IDS).toContain(code);
     }
   });
 });
@@ -153,11 +168,18 @@ describe('followAlongBlockReason', () => {
   const moshaf = (
     id = '1',
     riwaya: Riwaya = Riwaya.Hafs,
-    hasTimings = true
-  ): { id: string; riwaya: Riwaya; hasTimings: boolean } => ({
+    hasTimings = true,
+    recitationCode?: string
+  ): {
+    id: string;
+    riwaya: Riwaya;
+    hasTimings: boolean;
+    recitationCode?: string;
+  } => ({
     id,
     riwaya,
     hasTimings,
+    ...(recitationCode ? { recitationCode } : {}),
   });
 
   it('reports the first reason that blocks the mode', () => {
@@ -190,7 +212,10 @@ describe('followAlongBlockReason', () => {
       followAlongBlockReason(LinkSource.QURAN_FOUNDATION, moshaf('2'))
     ).toBeNull();
     expect(
-      followAlongBlockReason(LinkSource.MP3QURAN_V4, moshaf('118'))
+      followAlongBlockReason(
+        LinkSource.MP3QURAN_V4,
+        moshaf('113', Riwaya.Hafs, true, 'mahmoud-husary/r1')
+      )
     ).toBeNull();
   });
 });

@@ -1,4 +1,4 @@
-import { fetchWithTimeout, retryFetch } from './shared-fetch';
+import { fetchWithTimeout, HttpStatusError, retryFetch } from './shared-fetch';
 
 const DEFAULT_TOKEN_URL = 'https://oauth2.quran.foundation/oauth2/token';
 const DEFAULT_API_BASE = 'https://apis.quran.foundation';
@@ -157,7 +157,10 @@ export async function qfFetch(
       }
 
       if (!response.ok) {
-        throw new Error(`HTTP ${response.status}`);
+        throw new HttpStatusError(
+          response.status,
+          response.headers?.get?.('retry-after') ?? null
+        );
       }
 
       if (intervalMs > 0) {

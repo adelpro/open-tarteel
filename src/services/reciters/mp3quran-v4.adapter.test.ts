@@ -70,11 +70,42 @@ describe('Mp3QuranV4Adapter', () => {
       surahIds: '1,2,3',
       recitationCode: 'ibrahim-akhdar/r1',
       hasTimings: true,
+      style: 'murattal',
+      audioFilePattern: '{surah:03d}.mp3',
       playlist: [],
     });
     expect(retryFetchMock).toHaveBeenCalledWith(
-      expect.stringContaining('locale=en')
+      expect.stringContaining('locale=en&all=true')
     );
+  });
+
+  it('passes German locale directly, maps tariq objects, drops featured/archival styles, and falls back on qiraahs', async () => {
+    const warshAzraq: Mp3QuranV4Recitation = {
+      ...makeRecitation(99, 'muhammad-iraoui', 'warsh_an_nafi'),
+      tariq: { code: 'azraq', name: 'الأَزْرَق' },
+      style: 'featured',
+    };
+    const qiraahOnly: Mp3QuranV4Recitation = {
+      ...makeRecitation(210, 'muhammad-abdullah', 'unused'),
+      riwayahs: [],
+      qiraahs: ['ibn_kathir'],
+      style: 'archival',
+    };
+    retryFetchMock.mockResolvedValueOnce(response([warshAzraq, qiraahOnly]));
+
+    const reciters = await Mp3QuranV4Adapter.getReciters('de');
+
+    expect(retryFetchMock).toHaveBeenCalledWith(
+      expect.stringContaining('locale=de&all=true')
+    );
+    expect(reciters[0]?.moshaf).toMatchObject({
+      riwaya: Riwaya.Warsh,
+      tariqCode: 'azraq',
+      tariqName: 'الأَزْرَق',
+    });
+    expect(reciters[0]?.moshaf.style).toBeUndefined();
+    expect(reciters[1]?.moshaf.riwaya).toBe(Riwaya.AlBazzi);
+    expect(reciters[1]?.moshaf.style).toBeUndefined();
   });
 
   it('follows cursor pagination', async () => {
@@ -98,21 +129,22 @@ describe('Mp3QuranV4Adapter', () => {
     expect(retryFetchMock).toHaveBeenCalledTimes(2);
   });
 
-  it('builds playlists from server + surah ids', async () => {
+  it('builds playlists from server, surah ids, and audioFilePattern', async () => {
     const playlist = await Mp3QuranV4Adapter.getPlaylist({
       id: '1',
       server: 'https://cdn.mp3quran.net/audio/ibrahim-akhdar/r1/',
       surahIds: '1,2',
+      audioFilePattern: 'surah-{surah:03d}.mp3',
     } as Moshaf);
 
     expect(playlist).toEqual([
       {
         surahId: '1',
-        link: 'https://cdn.mp3quran.net/audio/ibrahim-akhdar/r1/001.mp3',
+        link: 'https://cdn.mp3quran.net/audio/ibrahim-akhdar/r1/surah-001.mp3',
       },
       {
         surahId: '2',
-        link: 'https://cdn.mp3quran.net/audio/ibrahim-akhdar/r1/002.mp3',
+        link: 'https://cdn.mp3quran.net/audio/ibrahim-akhdar/r1/surah-002.mp3',
       },
     ]);
   });

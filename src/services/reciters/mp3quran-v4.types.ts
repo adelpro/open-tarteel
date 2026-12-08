@@ -10,13 +10,19 @@ export type Mp3QuranV4Riwayah = {
   name: string;
 };
 
+export type Mp3QuranV4Tariq = {
+  code: string;
+  name: string;
+};
+
 export type Mp3QuranV4Recitation = {
   id: number;
   reciter: Mp3QuranV4ReciterRef;
   riwayahs: Mp3QuranV4Riwayah[];
   qiraahs: string[];
   code: string;
-  tariq: string | null;
+  title?: string;
+  tariq: Mp3QuranV4Tariq | null;
   wajh: string | null;
   style: string;
   has_ayah_timings: boolean;

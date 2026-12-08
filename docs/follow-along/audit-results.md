@@ -172,25 +172,37 @@ accuracy audit; the 99.99% figure above applies only to the original 12.
   from the gallery page.
 - Current tanzil.net release vs the pinned 2017 copy: not byte-diffed yet.
 
-## Warsh MP3Quran v4 probe (2026-12-05)
+## Warsh MP3Quran v4 probe (2026-12-08, production `api.mp3quran.net/v4`)
 
-Scope: 5 `warsh_an_nafi` recitations × 10 surahs (1, 2, 9, 18, 36, 49, 55,
-67, 87, 114). Word counts come from the pinned 6,214-verse Warsh corpus;
-distinct in-range provider indices are counted after dropping malformed rows.
+Scope: all 17 `warsh_an_nafi` recitations in production (`?riwayah=warsh_an_nafi&all=true`), excluding `tariq.code === 'asbahani'` (`muhammad-abdulkareem/r2`, `id=177`). Each candidate is checked across 10 surahs (`1, 2, 9, 18, 36, 49, 55, 67, 87, 114`) against the pinned 6,214-verse Warsh corpus, requiring `alignment.text_source.edition === 'warsh'` on every sampled surah.
 
-| Recitation | Reciter               | Timed / total | Coverage | Result                   |
-| ---------- | --------------------- | ------------- | -------- | ------------------------ |
-| 14         | Al-Qaria Yassen       | 12059 / 12066 | 99.94%   | pass                     |
-| 16         | Aloyoon Al-Koshi      | 12059 / 12066 | 99.94%   | pass                     |
-| 26         | Rasheed Ifrad         | 25 / 25       | 100%     | blocked (missing surahs) |
-| 27         | Rachid Belalya        | 12058 / 12066 | 99.93%   | pass                     |
-| 50         | Abdulbasit Abdulsamad | 12059 / 12066 | 99.94%   | pass                     |
+| Recitation (`code`)        | ID  | Reciter                   | Timed / total | Coverage | Result                   |
+| -------------------------- | --- | ------------------------- | ------------- | -------- | ------------------------ |
+| `abdelmoujib-benkirane/r1` | 307 | Abdelmoujib Benkirane     | 12059 / 12066 | 99.94%   | pass                     |
+| `abdulbasit-abdulsamad/r2` | 50  | Abdulbasit Abdulsamad     | 12059 / 12066 | 99.94%   | pass                     |
+| `ahmad-deeban/r7`          | 252 | Ahmad Deban               | 12060 / 12066 | 99.95%   | pass (`tariq: azraq`)    |
+| `hicham-lharraz/r1`        | 268 | Hicham Lharraz            | 12059 / 12066 | 99.94%   | pass                     |
+| `ibrahim-dosari/r1`        | 148 | Ibrahim Aldosari          | 12057 / 12066 | 99.93%   | pass                     |
+| `laayoun-kouchi/r1`        | 16  | Aloyoon Al-Koshi          | 12059 / 12066 | 99.94%   | pass                     |
+| `mahmoud-husary/r3`        | 115 | Mahmoud Khalil Al-Hussary | 12059 / 12066 | 99.94%   | pass                     |
+| `muhammad-iraoui/r1`       | 99  | Mohammad Al-Airawy        | 12055 / 12066 | 99.91%   | pass (`tariq: azraq`)    |
+| `muhammad-saayed/r1`       | 126 | Mohammad Saayed           | 12058 / 12066 | 99.93%   | pass                     |
+| `omar-kazabri/r1`          | 77  | Omar Al-Qazabri           | 12058 / 12066 | 99.93%   | pass                     |
+| `rachid-belalia/r1`        | 27  | Rachid Belalya            | 12058 / 12066 | 99.93%   | pass                     |
+| `yassen-jazairi/r1`        | 14  | Al-Qaria Yassen           | 12059 / 12066 | 99.94%   | pass                     |
+| `rachid-ifrad/r1`          | 26  | Rasheed Ifrad             | 25 / 25       | 100.00%  | blocked (missing surahs) |
+| `younes-souilass/r1`       | 216 | Younes Souilass           | 6142 / 6142   | 100.00%  | blocked (missing surahs) |
+| `abdelaziz-sheim/r1`       | 270 | Abdelaziz sheim           | 25 / 25       | 100.00%  | blocked (missing surahs) |
+| `mustapha-gharbi/r1`       | 313 | Mustapha Gharbi           | 0 / 0         | 0.00%    | blocked (no timings)     |
+| `muhammad-abdulkareem/r2`  | 177 | Mohammad Al-Kareem        | —             | —        | excluded (`asbahani`)    |
 
 Availability verification only; no Warsh timing accuracy ground truth exists.
-All four passing recitations recite via ṭarīq al-Azraq; al-Asbahani recitations
-are explicitly excluded by both the probe and `followAlongBlockReason`. The
-corpus font covers all 62 Warsh codepoints; Amiri regular covers them too, Amiri
-Quran does not.
+All twelve passing recitations align to `edition: "warsh"` (`madani_last`) and
+recite via ṭarīq al-Azraq; al-Asbahani recitations are excluded via structured
+`tariq.code` and regex guard. The corpus font covers all 62 Warsh codepoints;
+Amiri regular covers them too, Amiri Quran does not.
+
+Hafs production probe (`2026-12-08`, `https://api.mp3quran.net/v4`): 236 Hafs recitations probed, 168 passed, emitted as permanent `recitation.code` entries in `follow-along-v4-ids.generated.ts`.
 
 ## Warsh al-Azraq text & tajweed verification (2026-12-07)
 

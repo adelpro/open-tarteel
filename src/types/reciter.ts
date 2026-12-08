@@ -2,6 +2,8 @@ import type { LinkSource } from './link-source';
 import type { Playlist } from './playlist';
 import type { Riwaya } from './riwaya';
 
+export type RecitationStyle = 'murattal' | 'mujawwad' | 'muallim';
+
 export type Moshaf = {
   id: string;
   name: string;
@@ -14,6 +16,14 @@ export type Moshaf = {
   recitationCode?: string;
   /** Whether this specific moshaf has timing data. */
   hasTimings?: boolean;
+  /** Optional recitation transmission path code (e.g. `azraq`, `asbahani`). */
+  tariqCode?: string;
+  /** Localized transmission path name from upstream when present. */
+  tariqName?: string;
+  /** Normalized Qur'anic recitation style (omitting editorial/archival buckets). */
+  style?: RecitationStyle;
+  /** Optional filename pattern from MP3Quran v4 (`{surah:03d}.mp3`). */
+  audioFilePattern?: string;
   playlist: Playlist;
 };
 

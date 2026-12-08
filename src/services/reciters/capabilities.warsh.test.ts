@@ -7,7 +7,12 @@ import { followAlongBlockReason } from './capabilities';
 
 describe('Warsh follow-along gate', () => {
   it('blocks Warsh until the recitation is audited and opted in', () => {
-    const moshaf = { id: '14', riwaya: Riwaya.Warsh, hasTimings: true };
+    const moshaf = {
+      id: '14',
+      recitationCode: 'yassen-jazairi/r1',
+      riwaya: Riwaya.Warsh,
+      hasTimings: true,
+    };
     expect(
       followAlongBlockReason(LinkSource.MP3QURAN_V4, moshaf, true, false)
     ).toBe('warsh-unaudited');
@@ -16,19 +21,33 @@ describe('Warsh follow-along gate', () => {
     ).toBeNull();
   });
 
-  it('blocks al-Asbahani Warsh recitations even when opted in', () => {
+  it('blocks al-Asbahani Warsh recitations via tariqCode or name even when opted in', () => {
+    const asbahaniTariq = {
+      id: '177',
+      recitationCode: 'yassen-jazairi/r1',
+      name: 'وَرْش عَن نَافِع',
+      tariqCode: 'asbahani',
+      tariqName: 'الأَصْبَهَانِي',
+      riwaya: Riwaya.Warsh,
+      hasTimings: true,
+    };
     const asbahaniAr = {
       id: '14',
+      recitationCode: 'yassen-jazairi/r1',
       name: 'ورش عن نافع من طريق أبي بكر الأصبهاني - مرتل',
       riwaya: Riwaya.Warsh,
       hasTimings: true,
     };
     const asbahaniEn = {
       id: '14',
+      recitationCode: 'yassen-jazairi/r1',
       name: 'Warsh via al-Asbahani',
       riwaya: Riwaya.Warsh,
       hasTimings: true,
     };
+    expect(
+      followAlongBlockReason(LinkSource.MP3QURAN_V4, asbahaniTariq, true, true)
+    ).toBe('warsh-unaudited');
     expect(
       followAlongBlockReason(LinkSource.MP3QURAN_V4, asbahaniAr, true, true)
     ).toBe('warsh-unaudited');

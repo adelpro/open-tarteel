@@ -41,18 +41,18 @@ mode no longer draws pitch at all; see [D21](decisions.md).
 
 ## Locked sources
 
-| Layer         | Source                                     | Identity                                         |
-| ------------- | ------------------------------------------ | ------------------------------------------------ |
-| Text          | Tanzil, Uthmani                            | v1.0.2, pinned copy, CC BY 3.0                   |
-| Tajweed       | cpfair/quran-tajweed                       | commit `6689c33`, CC BY 4.0                      |
-| Line layout   | Quran Foundation                           | content API, pinned sha256                       |
-| English       | Itqan CMS asset 9                          | Al-Hilali & Khan, v1.1.1-csv.1, CC BY-ND         |
-| Word timings  | Quran Foundation                           | 13 chapter reciters, OAuth                       |
-| Word timings  | MP3Quran v4                                | 168 probe-verified Hafs recitations, staging     |
-| Warsh text    | QUD normalized King Fahd corpus (al-Azraq) | pinned SHA-256, 6,214 verses / 77,425 words      |
-| Warsh tajweed | quranic-phonemizer 3.0.5 (al-Azraq)        | pinned SHA-256, MIT, 50,083 spans / 6,136 verses |
-| Warsh face    | KFGQPC Warsh Uthmanic Script               | unmodified, embedded EULA shipped verbatim       |
-| Warsh timings | MP3Quran v4                                | 4 probe-verified al-Azraq recitations            |
+| Layer         | Source                                     | Identity                                                                                      |
+| ------------- | ------------------------------------------ | --------------------------------------------------------------------------------------------- |
+| Text          | Tanzil, Uthmani                            | v1.0.2, pinned copy, CC BY 3.0                                                                |
+| Tajweed       | cpfair/quran-tajweed                       | commit `6689c33`, CC BY 4.0                                                                   |
+| Line layout   | Quran Foundation                           | content API, pinned sha256                                                                    |
+| English       | Itqan CMS asset 9                          | Al-Hilali & Khan, v1.1.1-csv.1, CC BY-ND                                                      |
+| Word timings  | Quran Foundation                           | 13 chapter reciters, OAuth                                                                    |
+| Word timings  | MP3Quran v4                                | 168 probe-verified Hafs recitations (`api.mp3quran.net/v4`), permanent `recitation.code` keys |
+| Warsh text    | QUD normalized King Fahd corpus (al-Azraq) | pinned SHA-256, 6,214 verses / 77,425 words                                                   |
+| Warsh tajweed | quranic-phonemizer 3.0.5 (al-Azraq)        | pinned SHA-256, MIT, 50,083 spans / 6,136 verses                                              |
+| Warsh face    | KFGQPC Warsh Uthmanic Script               | unmodified, embedded EULA shipped verbatim                                                    |
+| Warsh timings | MP3Quran v4                                | 12 probe-verified al-Azraq recitations (`recitation.code`, `edition: "warsh"`)                |
 
 Hashes, URLs and licences: [data-sources.md](data-sources.md).
 
@@ -78,8 +78,10 @@ About page and is computed from the data, never typed by hand.
 Warsh follow-along — both its King Fahd Qur'an text and its
 `quranic-phonemizer==3.0.5` ahkam dataset — is designed for Warsh ʿan Nāfiʿ via
 al-Azraq (`ورش عن نافع عن طريق الأزرق`), and uses the ayah-line fallback.
-Al-Asbahani recitations are excluded, and the ten-surah probe passed 4 of 5
-`warsh_an_nafi` recitations. Annotations match all 6,214 verses byte-for-byte
+Al-Asbahani recitations are excluded (`tariq.code === 'asbahani'` and regex), and
+the production ten-surah probe (`api.mp3quran.net/v4`, requiring
+`alignment.text_source.edition === 'warsh'`) passed 12 of 17 `warsh_an_nafi`
+recitations. Annotations match all 6,214 verses byte-for-byte
 with 0 blocked verses and follow the standard al-Azraq _taqlil_ profile matching
 the printed King Fahd Mushaf (individual reciters may read another valid
 _khilaf_ _wajh_).
