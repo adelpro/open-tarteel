@@ -85,6 +85,7 @@ and reconnects the devices when you relaunch them. See the official
 
 ## Troubleshooting
 
+- **`ERR_CONNECTION_REFUSED` at `http://localhost:3000/en`:** the dev server or the port forward is missing. Start `npm run dev -- --hostname 0.0.0.0`, then re-run `& $adb -s emulator-5556 reverse tcp:3000 tcp:3000` (the forward is lost when the emulator restarts). To reload without restarting the app, tap the refresh icon in the phone app's action bar.
 - **Phone unavailable:** Pair the AVDs in Device Manager and leave Open Tarteel running on the Pixel. The library can show its last synced copy while the phone is disconnected.
 - **No phone downloads listed:** Download audio inside the Open Tarteel phone app, then return to the watch library. Browser Chrome downloads are not visible to the native WebView.
 - **No audio route:** Use a supported Wear OS output in the system chooser, or pair a Bluetooth audio device. Emulator audio routes can differ from a physical watch.

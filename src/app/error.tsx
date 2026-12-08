@@ -1,8 +1,10 @@
 'use client';
 
 import Image from 'next/image';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 
-import LocalizedLink from '@/components/localized-link';
+import { localeFromPath, withLocale } from '@/lib/seo/routes';
 import errorSVG from '@/svgs/error.svg';
 
 type Props = {
@@ -10,7 +12,14 @@ type Props = {
   reset: () => void;
 };
 
+/**
+ * This boundary sits above the locale root layouts, so it has no
+ * `IntlProvider` and must not use `react-intl` (or `LocalizedLink`). The URL
+ * still carries the locale, so read it from the pathname instead.
+ */
 export default function Error({ error, reset }: Props): React.ReactElement {
+  const pathname = usePathname();
+  const homeHref = withLocale(localeFromPath(pathname ?? '/'), '/');
   const message =
     process.env.NODE_ENV === 'development'
       ? error.message
@@ -35,12 +44,12 @@ export default function Error({ error, reset }: Props): React.ReactElement {
         >
           Try again
         </button>
-        <LocalizedLink
-          href="/"
+        <Link
+          href={homeHref}
           className="focus-ring mx-2 w-full rounded-md bg-primary py-2 text-on-primary transition-colors duration-180 hover:bg-primary-hover"
         >
           Return to the Home page
-        </LocalizedLink>
+        </Link>
       </div>
     </div>
   );

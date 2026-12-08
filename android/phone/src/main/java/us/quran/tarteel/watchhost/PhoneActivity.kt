@@ -11,6 +11,8 @@ import android.webkit.ConsoleMessage
 import android.webkit.WebViewClient
 import android.webkit.JavascriptInterface
 import android.util.Log
+import android.view.Menu
+import android.view.MenuItem
 import androidx.webkit.WebMessageCompat
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
@@ -150,6 +152,22 @@ class PhoneActivity : Activity() {
         }
     }
 
+    /** Action-bar menu: one item that reloads the loaded page. */
+    override fun onCreateOptionsMenu(menu: Menu): Boolean {
+        menu.add(Menu.NONE, MENU_REFRESH, Menu.NONE, getString(R.string.menu_refresh))
+            .setIcon(android.R.drawable.ic_menu_rotate)
+            .setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
+        return true
+    }
+
+    override fun onOptionsItemSelected(item: MenuItem): Boolean {
+        if (item.itemId == MENU_REFRESH) {
+            webView.reload()
+            return true
+        }
+        return super.onOptionsItemSelected(item)
+    }
+
     override fun onSaveInstanceState(outState: Bundle) {
         webView.saveState(outState)
         super.onSaveInstanceState(outState)
@@ -200,6 +218,8 @@ class PhoneActivity : Activity() {
     }
 
     companion object {
+        private const val MENU_REFRESH = 1
+
         @Volatile
         private var currentActivity: PhoneActivity? = null
 
