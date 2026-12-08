@@ -61,16 +61,20 @@ and reconnects the devices when you relaunch them. See the official
 
 ## Use the companion
 
-1. Start the PWA dev server on the host from the repository root. The debug APK opens it through Android Emulator's host alias:
+1. Forward the phone emulator's local port to the host, then start the PWA dev server from the repository root. The `localhost` URL keeps browser downloads and the Cache API available inside WebView:
 
    ```powershell
-   $env:NEXT_PUBLIC_APP_URL = 'http://10.0.2.2:3000'
+   $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
+   $adb = Join-Path $env:ANDROID_HOME "platform-tools\adb.exe"
+   & $adb -s emulator-5556 reverse tcp:3000 tcp:3000
+
+   $env:NEXT_PUBLIC_APP_URL = 'http://localhost:3000'
    npm run dev -- --hostname 0.0.0.0
    ```
 
-   Keep the server running while using the debug APK. Debug builds load
-   `http://10.0.2.2:3000/en`; release builds load the production site over
-   HTTPS. The dev server allows the emulator origin for Next.js development.
+   Keep the server and reverse port active while using the debug APK. Debug
+   builds load `http://localhost:3000/en`; release builds load the production
+   site over HTTPS. The dev server allows localhost for Next.js development.
 
 2. Open Open Tarteel on the Pixel and wait for the page to load.
 3. Download at least one surah in Open Tarteel's offline downloads. The watch bridge can see files downloaded inside this phone app's WebView; downloads made in Chrome are stored separately.

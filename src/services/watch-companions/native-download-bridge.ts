@@ -44,10 +44,11 @@ type NativeDownloadBridge = {
 
 type NativeMessageTransport = {
   postMessage(message: string): void;
-  addEventListener(
+  onmessage?: ((event: MessageEvent) => void) | null;
+  addEventListener?: (
     type: 'message',
     listener: (event: MessageEvent) => void
-  ): void;
+  ) => void;
 };
 
 type NativeBridgeResponse = {
@@ -78,7 +79,7 @@ if (typeof window !== 'undefined') {
     const transport = window.OpenTarteelNative;
     if (!transport || nativeTransportBound) return;
     nativeTransportBound = true;
-    transport.addEventListener('message', (event) => {
+    const handleMessage = (event: MessageEvent) => {
       let response: NativeBridgeResponse;
       try {
         response = JSON.parse(String(event.data)) as NativeBridgeResponse;
@@ -86,7 +87,14 @@ if (typeof window !== 'undefined') {
         return;
       }
       settleRequest(response);
-    });
+    };
+    if (typeof transport.addEventListener === 'function') {
+      transport.addEventListener('message', handleMessage);
+    } else {
+      // AndroidX WebMessageListener injects an onmessage property instead of
+      // the DOM EventTarget API. Keep the addEventListener path for other hosts.
+      transport.onmessage = handleMessage;
+    }
     window.OpenTarteelWatch = createNativeDownloadBridge();
   });
   if (window.OpenTarteelNative) {

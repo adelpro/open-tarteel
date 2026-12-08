@@ -6,7 +6,11 @@ import android.net.Uri
 import android.os.Bundle
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
+import android.webkit.WebChromeClient
+import android.webkit.ConsoleMessage
 import android.webkit.WebViewClient
+import android.webkit.JavascriptInterface
+import android.util.Log
 import androidx.webkit.WebMessageCompat
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
@@ -21,6 +25,9 @@ class PhoneActivity : Activity() {
     private val transferExecutor = Executors.newSingleThreadExecutor()
     private lateinit var webView: WebView
     private lateinit var downloadStager: DownloadStager
+    private var webPageReady = false
+    private val queuedWatchCommands = ArrayDeque<String>()
+    private val javascriptBridge = PhoneJavascriptBridge()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -32,6 +39,7 @@ class PhoneActivity : Activity() {
                 }
             },
             onLibrarySnapshot = { snapshot ->
+                Log.i("TarteelPhone", "Publishing watch library page")
                 WearLibraryTransfer.publish(this, snapshot)
             },
             onCommandResult = { ackJson ->
@@ -47,7 +55,30 @@ class PhoneActivity : Activity() {
             settings.allowFileAccess = false
             settings.allowContentAccess = false
             settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
+            // Keep a compatibility transport for emulator/device WebViews that
+            // do not expose WebMessageListener. The loaded origin is pinned to
+            // WEB_APP_URL and external links are opened outside this WebView.
+            addJavascriptInterface(javascriptBridge, "OpenTarteelPhoneBridge")
+            webChromeClient = object : WebChromeClient() {
+                override fun onConsoleMessage(consoleMessage: ConsoleMessage): Boolean {
+                    Log.i("TarteelJS", "${consoleMessage.messageLevel()}: ${consoleMessage.message()}")
+                    return true
+                }
+            }
             webViewClient = object : WebViewClient() {
+                override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
+                    val uri = Uri.parse(url)
+                    val trusted = uri.scheme == APP_URI.scheme &&
+                        uri.host == APP_URI.host && uri.port == APP_URI.port
+                    if (trusted) {
+                        view.addJavascriptInterface(javascriptBridge, "OpenTarteelPhoneBridge")
+                    } else {
+                        view.removeJavascriptInterface("OpenTarteelPhoneBridge")
+                    }
+                    webPageReady = false
+                    super.onPageStarted(view, url, favicon)
+                }
+
                 override fun shouldOverrideUrlLoading(
                     view: WebView,
                     request: WebResourceRequest,
@@ -66,10 +97,31 @@ class PhoneActivity : Activity() {
                 }
 
                 override fun onPageFinished(view: WebView, url: String) {
+                    Log.i("TarteelPhone", "WebView ready at $url; webMessage=${WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)}")
+                    webPageReady = true
                     view.evaluateJavascript(
-                        "window.dispatchEvent(new Event('open-tarteel-native-ready'))",
-                        null,
-                    )
+                        """(function(){
+                            if (!window.OpenTarteelNative && window.OpenTarteelPhoneBridge) {
+                              window.OpenTarteelNative = {
+                                postMessage: function(message) { window.OpenTarteelPhoneBridge.postMessage(String(message)); },
+                                addEventListener: function(type, listener) {
+                                  if (type !== 'message') return;
+                                  window.addEventListener('open-tarteel-native-message', function(event) {
+                                    listener({ data: event.detail });
+                                  });
+                                }
+                              };
+                            }
+                            window.dispatchEvent(new Event('open-tarteel-native-ready'));
+                          })()""".trimIndent(),
+                    ) { result ->
+                        view.evaluateJavascript(
+                            "JSON.stringify({native:typeof window.OpenTarteelNative,watch:typeof window.OpenTarteelWatch,phone:typeof window.OpenTarteelPhoneBridge})",
+                        ) { state -> Log.i("TarteelPhone", "Bridge objects after page ready: $state") }
+                    }
+                    while (queuedWatchCommands.isNotEmpty()) {
+                        dispatchWatchCommandNow(queuedWatchCommands.removeFirst())
+                    }
                 }
             }
         }
@@ -83,6 +135,7 @@ class PhoneActivity : Activity() {
                 if (!isMainFrame) return@addWebMessageListener
                 val payload = message.data ?: return@addWebMessageListener
                 bridgeExecutor.execute {
+                    Log.i("TarteelPhone", "Received WebMessage bridge request")
                     val response = downloadStager.handleRequest(payload)
                     runOnUiThread { replyProxy.postMessage(response) }
                 }
@@ -112,12 +165,37 @@ class PhoneActivity : Activity() {
     }
 
     private fun dispatchWatchCommand(commandJson: String) {
-        val payload = JSONObject.quote(commandJson)
         runOnUiThread {
-            webView.evaluateJavascript(
-                "window.dispatchEvent(new CustomEvent('open-tarteel-watch-command',{detail:$payload}))",
-                null,
-            )
+            if (!webPageReady) {
+                queuedWatchCommands.addLast(commandJson)
+                return@runOnUiThread
+            }
+            dispatchWatchCommandNow(commandJson)
+        }
+    }
+
+    private fun dispatchWatchCommandNow(commandJson: String) {
+        val payload = JSONObject.quote(commandJson)
+        webView.evaluateJavascript(
+            "window.dispatchEvent(new CustomEvent('open-tarteel-watch-command',{detail:$payload}))",
+            null,
+        )
+    }
+
+    private inner class PhoneJavascriptBridge {
+        @JavascriptInterface
+        fun postMessage(payload: String) {
+            bridgeExecutor.execute {
+                Log.i("TarteelPhone", "Received JavaScript bridge request")
+                val response = downloadStager.handleRequest(payload)
+                val detail = JSONObject.quote(response)
+                runOnUiThread {
+                    webView.evaluateJavascript(
+                        "window.dispatchEvent(new CustomEvent('open-tarteel-native-message',{detail:$detail}))",
+                        null,
+                    )
+                }
+            }
         }
     }
 

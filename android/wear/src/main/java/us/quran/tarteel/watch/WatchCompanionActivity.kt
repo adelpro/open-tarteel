@@ -9,10 +9,20 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.border
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -23,7 +33,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.graphics.vector.VectorAsset
 import androidx.compose.ui.unit.dp
+
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.CircularProgressIndicator
 import androidx.wear.compose.material3.MaterialTheme
@@ -54,6 +70,8 @@ class WatchCompanionActivity : ComponentActivity() {
     private var timedOutTransfer by mutableStateOf<String?>(null)
     private var transferStartedAt = 0L
     private var pendingCommandId: String? = null
+    private var pendingRemoteCommandId by mutableStateOf<String?>(null)
+    private var pendingRemoteStartedAt = 0L
     private var lastAck by mutableStateOf<JSONObject?>(null)
     private var loading by mutableStateOf(true)
     private val refresh = object : Runnable {
@@ -111,6 +129,8 @@ class WatchCompanionActivity : ComponentActivity() {
                     pendingTransfer = pendingTransfer,
                     timedOutTransfer = timedOutTransfer,
                     lastAck = lastAck,
+                    pendingRemoteCommandId = pendingRemoteCommandId,
+                    latestCommandId = pendingCommandId,
                     loading = loading,
                     onNavigate = { page = it },
                     onPlayTrack = { track ->
@@ -133,6 +153,19 @@ class WatchCompanionActivity : ComponentActivity() {
                     },
                     onRemoteAction = { action, position ->
                         sendCommand(action, positionSeconds = position)
+                    },
+                    onLocalTrackStep = { delta ->
+                        if (savedTracks.isNotEmpty()) {
+                            val currentIndex = savedTracks.indexOfFirst {
+                                it.trackId == selectedTrack?.trackId
+                            }.let { if (it < 0) 0 else it }
+                            val nextIndex = (currentIndex + delta + savedTracks.size) % savedTracks.size
+                            savedTracks[nextIndex].also {
+                                selectedTrack = it
+                                startPlayback(it)
+                                localPlaying = true
+                            }
+                        }
                     },
                     phonePlaying = lastAck?.optJSONObject("state")?.optString("playback") == "playing",
                     localPlaying = localPlaying,
@@ -177,6 +210,19 @@ class WatchCompanionActivity : ComponentActivity() {
         phoneLibrary = store.phoneLibrary()
         lastAck = getSharedPreferences(ACK_PREFERENCES, 0).getString("latest", null)
             ?.let { runCatching { JSONObject(it) }.getOrNull() }
+        if (pendingRemoteCommandId != null &&
+            lastAck?.optString("commandId") == pendingRemoteCommandId
+        ) {
+            pendingRemoteCommandId = null
+        } else if (pendingRemoteCommandId != null &&
+            System.currentTimeMillis() - pendingRemoteStartedAt > 15_000L
+        ) {
+            lastAck = JSONObject()
+                .put("commandId", pendingRemoteCommandId)
+                .put("result", "rejected")
+                .put("reason", "unavailable")
+            pendingRemoteCommandId = null
+        }
         pendingTransfer?.let { trackId ->
             if (savedTracks.any { it.trackId == trackId }) {
                 pendingTransfer = null
@@ -211,13 +257,15 @@ class WatchCompanionActivity : ComponentActivity() {
         trackId: String? = null,
         positionSeconds: Double? = null,
     ) {
-        val sessionId = phoneLibrary?.sessionId ?: run {
-            lastAck = JSONObject().put("result", "rejected").put("reason", "unavailable")
-            pendingTransfer = null
-            return
-        }
+        // Playback remote control must not depend on a downloaded-library page
+        // having arrived first. The phone accepts any valid v1 session UUID.
+        val sessionId = phoneLibrary?.sessionId ?: getOrCreateCommandSessionId()
         val commandId = UUID.randomUUID().toString()
         pendingCommandId = commandId
+        if (action != "transfer-track") {
+            pendingRemoteCommandId = commandId
+            pendingRemoteStartedAt = System.currentTimeMillis()
+        }
         val command = JSONObject().apply {
             put("version", 1)
             put("type", "command")
@@ -255,6 +303,13 @@ class WatchCompanionActivity : ComponentActivity() {
         }.start()
     }
 
+    private fun getOrCreateCommandSessionId(): String {
+        val preferences = getSharedPreferences("watch-command-session", 0)
+        return preferences.getString("sessionId", null) ?: UUID.randomUUID().toString().also {
+            preferences.edit().putString("sessionId", it).apply()
+        }
+    }
+
     private fun startPlayback(track: SavedWatchTrack) {
         val intent = Intent(this, WatchPlaybackService::class.java)
             .setAction(WatchPlaybackService.ACTION_PLAY)
@@ -280,6 +335,8 @@ private fun WatchCompanionScreen(
     pendingTransfer: String?,
     timedOutTransfer: String?,
     lastAck: JSONObject?,
+    pendingRemoteCommandId: String?,
+    latestCommandId: String?,
     phonePlaying: Boolean,
     localPlaying: Boolean,
     loading: Boolean,
@@ -288,114 +345,415 @@ private fun WatchCompanionScreen(
     onTransfer: (String) -> Unit,
     onRetry: (String) -> Unit,
     onRemoteAction: (String, Double?) -> Unit,
+    onLocalTrackStep: (Int) -> Unit,
     onPause: () -> Unit,
     onResume: () -> Unit,
     onRemove: (SavedWatchTrack) -> Unit,
     onChooseOutput: () -> Unit,
     onOpenBluetooth: () -> Unit,
 ) {
+    val palette = MaterialTheme.colorScheme
+    val phoneState = lastAck?.optJSONObject("state")
+    val phoneTrack = phoneState?.optJSONObject("track")
+    val phoneStatus = phoneState?.optString("playback").orEmpty()
+    val phoneHasTrack = phoneTrack != null && !phoneTrack.isNull("surahName")
+
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(palette.background)
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .padding(horizontal = 18.dp, vertical = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(9.dp),
     ) {
         when (page) {
             WatchPage.HOME -> {
-                Text("Open Tarteel", style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
-                Text("Recitation on your wrist", style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
-                Text(if (phoneConnected) "Phone connected" else "Phone unavailable", style = MaterialTheme.typography.bodySmall)
-                WatchButton("Watch library · ${savedTracks.size}") { onNavigate(WatchPage.LIBRARY) }
-                WatchButton("Phone playback") { onNavigate(WatchPage.REMOTE) }
-                if (failedTransfers.isNotEmpty()) Text("${failedTransfers.size} transfer failed", color = MaterialTheme.colorScheme.error)
+                Text(
+                    "OPEN TARTEEL",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = palette.secondary,
+                    letterSpacing = 1.2.sp,
+                    textAlign = TextAlign.Center,
+                )
+                Text(
+                    "Listen on your wrist",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = palette.onSurface,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center,
+                )
+                ConnectionBadge(phoneConnected)
+                if (phoneHasTrack) {
+                    WatchPanel {
+                        Eyebrow("PLAYING ON PHONE")
+                        Text(
+                            phoneTrack?.optString("surahName").orEmpty(),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = palette.onSurface,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            phoneTrack?.optString("reciterName").orEmpty(),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = palette.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        TransportRow(
+                            playing = phoneStatus == "playing",
+                            enabled = phoneConnected && pendingRemoteCommandId == null,
+                            onPrevious = { onRemoteAction("previous", null) },
+                            onPlayPause = {
+                                onRemoteAction(if (phoneStatus == "playing") "pause" else "play", null)
+                            },
+                            onNext = { onRemoteAction("next", null) },
+                        )
+                    }
+                }
+                WatchActionCard(
+                    title = "Watch library",
+                    detail = "${savedTracks.size} saved · ${phoneLibrary?.tracks?.size ?: 0} on phone",
+                    trailing = "›",
+                    onClick = { onNavigate(WatchPage.LIBRARY) },
+                )
+                WatchActionCard(
+                    title = "Phone playback",
+                    detail = if (phoneConnected) "Control the recitation on your phone" else "Reconnect your phone to use remote controls",
+                    trailing = "›",
+                    onClick = { onNavigate(WatchPage.REMOTE) },
+                )
+                if (failedTransfers.isNotEmpty()) {
+                    Text("${failedTransfers.size} transfer${if (failedTransfers.size == 1) "" else "s"} need attention", color = palette.error, style = MaterialTheme.typography.bodySmall)
+                }
             }
             WatchPage.LIBRARY -> {
-                WatchButton("‹ Home") { onNavigate(WatchPage.HOME) }
-                Text("Watch library", style = MaterialTheme.typography.titleSmall)
-                if (!phoneConnected && phoneLibrary != null) {
-                    Text("Phone unavailable · showing the last synced library", textAlign = TextAlign.Center)
-                }
-                if (loading) CircularProgressIndicator()
-                else if (savedTracks.isEmpty() && phoneLibrary == null) {
-                    Text("Waiting for phone library. Keep Open Tarteel open on your phone.", textAlign = TextAlign.Center)
+                BackLink("HOME") { onNavigate(WatchPage.HOME) }
+                Text("Your audio", style = MaterialTheme.typography.titleMedium, color = palette.onSurface, fontWeight = FontWeight.Bold)
+                Text("AVAILABLE AUDIO · ${savedTracks.size}", style = MaterialTheme.typography.labelSmall, color = palette.onSurfaceVariant)
+                if (!phoneConnected && phoneLibrary != null) StatusPanel("PHONE OFFLINE", "Saved watch audio is ready. Phone library may be out of date.", palette.secondary)
+                if (loading) {
+                    CircularProgressIndicator()
+                    Text("Syncing library", color = palette.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                } else if (savedTracks.isEmpty() && phoneLibrary == null) {
+                    EmptyPanel("Waiting for your phone", "Open Tarteel on the phone to sync its downloaded recitations.")
                 } else if (savedTracks.isEmpty() && phoneLibrary?.tracks.isNullOrEmpty()) {
-                    Text("No downloaded recitations yet. Save audio in Open Tarteel on your phone.", textAlign = TextAlign.Center)
+                    EmptyPanel("No downloaded recitations", "Download a recitation in Open Tarteel on your phone, then sync it here.")
                 }
                 phoneLibrary?.let { snapshot ->
-                    if (snapshot.isPartial) Text("Syncing phone library · ${snapshot.receivedPages}/${snapshot.totalPages}")
+                    if (snapshot.isPartial) {
+                        Text("SYNCING PHONE LIBRARY", style = MaterialTheme.typography.labelSmall, color = palette.onSurfaceVariant)
+                        androidx.wear.compose.material3.LinearProgressIndicator(
+                            progress = {
+                                if (snapshot.totalPages > 0) {
+                                    (snapshot.receivedPages.toFloat() / snapshot.totalPages).coerceIn(0f, 1f)
+                                } else 0f
+                            },
+                        )
+                        Text("${snapshot.tracks.size} recitations received", color = palette.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                    }
                     val savedIds = savedTracks.mapTo(mutableSetOf()) { it.trackId }
-                    snapshot.tracks.filter { it.trackId !in savedIds }.take(12).forEach { track ->
+                    val phoneOnlyTracks = snapshot.tracks.filter { it.trackId !in savedIds }
+                    if (phoneOnlyTracks.isNotEmpty()) {
+                        Text("ON YOUR PHONE", style = MaterialTheme.typography.labelSmall, color = palette.onSurfaceVariant)
+                    }
+                    phoneOnlyTracks.take(12).forEach { track ->
                         val active = pendingTransfer == track.trackId
-                        WatchButton(if (active) "Sending ${track.surahName}…" else "Send ${track.surahName}") {
-                            if (!active) onTransfer(track.trackId)
+                        TrackCard(
+                            title = track.surahName,
+                            subtitle = track.reciterName,
+                            status = if (active) "SENDING" else "SEND TO WATCH",
+                            actionLabel = if (active) "…" else "↓",
+                            enabled = !active && phoneConnected,
+                            onClick = { if (!active) onTransfer(track.trackId) },
+                            onAction = { if (!active) onTransfer(track.trackId) },
+                        )
+                        if (active) {
+                            StatusPanel("SENDING TO WATCH", "Keep both devices connected while the audio is transferred.", palette.primary)
                         }
                     }
-                }
-                timedOutTransfer?.let { trackId ->
-                    val track = phoneLibrary?.tracks?.firstOrNull { it.trackId == trackId }
-                    if (track != null) {
-                        Text("Transfer interrupted", color = MaterialTheme.colorScheme.error)
-                        WatchButton("Retry ${track.surahName}") { onRetry(trackId) }
+                    if (snapshot.isPartial) {
+                        Text("More recitations are still syncing. Available tracks remain usable.", color = palette.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                     }
                 }
-                failedTransfers.forEach { failed ->
-                    WatchButton(
-                        if (failed.watchStatus == "transferring") "Sending ${failed.surahName}…"
-                        else "Retry ${failed.surahName}",
-                    ) {
-                        if (failed.watchStatus != "transferring") onRetry(failed.trackId)
-                    }
-                    Text("Transfer interrupted", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-                    if (failed.reason == "storage-full") {
-                        Text("Watch storage is full. Remove a track and retry.", textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.error)
+                if (savedTracks.isNotEmpty()) {
+                    Text("SAVED ON WATCH", style = MaterialTheme.typography.labelSmall, color = palette.onSurfaceVariant)
+                    savedTracks.forEach { track ->
+                        TrackCard(
+                            title = track.surahName,
+                            subtitle = track.reciterName,
+                            status = "ON WATCH · ${formatBytes(track.bytes)}",
+                            actionLabel = "▶",
+                            enabled = true,
+                            onClick = { onPlayTrack(track) },
+                            onAction = { onPlayTrack(track) },
+                        )
                     }
                 }
-                savedTracks.forEach { track ->
-                    WatchButton("${track.surahName} · ${track.reciterName}") { onPlayTrack(track) }
+                val failure = failedTransfers.firstOrNull { it.watchStatus != "transferring" }
+                val retryTrackId = timedOutTransfer ?: failure?.trackId
+                if (retryTrackId != null) {
+                    val track = phoneLibrary?.tracks?.firstOrNull { it.trackId == retryTrackId }
+                    val failed = failure?.takeIf { it.trackId == retryTrackId }
+                    StatusPanel(
+                        if (failed?.reason == "storage-full") "NOT ENOUGH WATCH STORAGE" else "TRANSFER PAUSED",
+                        if (failed?.reason == "storage-full") "Remove a saved watch recitation, then send this one again." else "Connection to your phone was lost. Reconnect, then retry.",
+                        palette.error,
+                    )
+                    if (track != null && phoneConnected) {
+                        WatchButton("Retry transfer") { onRetry(retryTrackId) }
+                    }
                 }
-                if (pendingTransfer != null) Text("Waiting for watch confirmation", style = MaterialTheme.typography.bodySmall)
-                if (lastAck?.optString("reason") == "storage-full") Text("Watch storage is full. Remove a track and retry.", textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.error)
+                if (pendingTransfer != null) {
+                    Text("Waiting for watch confirmation", style = MaterialTheme.typography.bodySmall, color = palette.onSurfaceVariant, textAlign = TextAlign.Center)
+                }
             }
             WatchPage.PLAYER -> {
-                WatchButton("‹ Library") { onNavigate(WatchPage.LIBRARY) }
-                Text(selectedTrack?.surahName ?: "Choose a recitation", style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)
-                Text(selectedTrack?.reciterName.orEmpty(), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
-                WatchButton(if (localPlaying) "Pause" else "Play") {
-                    if (localPlaying) onPause() else onResume()
+                BackLink("LIBRARY") { onNavigate(WatchPage.LIBRARY) }
+                Eyebrow("SAVED ON WATCH")
+                Text(selectedTrack?.surahName ?: "Choose a recitation", style = MaterialTheme.typography.titleMedium, color = palette.onSurface, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(selectedTrack?.reciterName.orEmpty(), style = MaterialTheme.typography.bodySmall, color = palette.onSurfaceVariant, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                selectedTrack?.let {
+                    Text("${formatBytes(it.bytes)} · stored on this watch", style = MaterialTheme.typography.labelSmall, color = palette.onSurfaceVariant, textAlign = TextAlign.Center)
                 }
-                WatchButton("Audio output") { onNavigate(WatchPage.OUTPUT) }
-                selectedTrack?.let { WatchButton("Remove download") { onRemove(it); onNavigate(WatchPage.LIBRARY) } }
+                WatchPanel {
+                    TransportRow(
+                        playing = localPlaying,
+                        enabled = selectedTrack != null,
+                        onPrevious = { onLocalTrackStep(-1) },
+                        onPlayPause = { if (localPlaying) onPause() else onResume() },
+                        onNext = { onLocalTrackStep(1) },
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    WatchButton("Sound output") { onNavigate(WatchPage.OUTPUT) }
+                }
+                selectedTrack?.let { track ->
+                    WatchButton("Remove from watch") { onRemove(track); onNavigate(WatchPage.LIBRARY) }
+                }
             }
             WatchPage.REMOTE -> {
-                WatchButton("‹ Home") { onNavigate(WatchPage.HOME) }
-                Text("Phone playback", style = MaterialTheme.typography.titleSmall)
-                if (!phoneConnected) Text("Phone unavailable", color = MaterialTheme.colorScheme.error)
-                Text("Commands wait for the phone to respond.", style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
-                WatchButton("Previous") { onRemoteAction("previous", null) }
-                WatchButton(if (phonePlaying) "Pause" else "Play") {
-                    onRemoteAction(if (phonePlaying) "pause" else "play", null)
+                BackLink("HOME") { onNavigate(WatchPage.HOME) }
+                Eyebrow(if (phoneHasTrack) "PLAYING ON PHONE" else "PHONE PLAYBACK")
+                if (!phoneConnected) {
+                    EmptyPanel("Phone unavailable", "Reconnect the paired phone. Watch downloads remain available offline.")
+                } else if (pendingRemoteCommandId != null) {
+                    StatusPanel("WAITING FOR PHONE", "Your control was sent. Waiting for the phone to confirm it.", palette.primary)
                 }
-                WatchButton("Next") { onRemoteAction("next", null) }
-                lastAck?.let { ack ->
+                Text(
+                    phoneTrack?.optString("surahName")?.takeIf { !it.isNullOrBlank() } ?: "No active recitation",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = palette.onSurface,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    phoneTrack?.optString("reciterName")?.takeIf { !it.isNullOrBlank() } ?: "Start playback on your phone",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = palette.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (phoneState != null) {
                     Text(
-                        if (ack.optString("result") == "rejected") "Phone unavailable · ${ack.optString("reason")}" else "Phone confirmed",
-                        color = if (ack.optString("result") == "rejected") MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
-                        textAlign = TextAlign.Center,
+                        phoneStatus.replaceFirstChar { it.uppercase() },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (lastAck?.optString("result") == "rejected") palette.error else palette.primary,
                     )
+                }
+                TransportRow(
+                    playing = phoneStatus == "playing",
+                    enabled = phoneConnected && pendingRemoteCommandId == null,
+                    onPrevious = { onRemoteAction("previous", null) },
+                    onPlayPause = { onRemoteAction(if (phoneStatus == "playing") "pause" else "play", null) },
+                    onNext = { onRemoteAction("next", null) },
+                )
+                WatchButton("Manage audio on watch") { onNavigate(WatchPage.LIBRARY) }
+                lastAck?.takeIf { it.optString("commandId") == latestCommandId && it.optString("result") == "rejected" }?.let { ack ->
+                    Text("Phone did not accept the command · ${ack.optString("reason")}", color = palette.error, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
                 }
             }
             WatchPage.OUTPUT -> {
-                WatchButton("‹ Player") { onNavigate(WatchPage.PLAYER) }
-                Text("Audio output", style = MaterialTheme.typography.titleSmall)
-                Text("Use the system media output chooser. Playback stays paused until a suitable output is available.", textAlign = TextAlign.Center)
-                WatchButton("Choose audio output") { onChooseOutput() }
+                BackLink("PLAYER") { onNavigate(WatchPage.PLAYER) }
+                Eyebrow("SOUND OUTPUT")
+                WatchPanel {
+                    Text("Choose where audio plays", style = MaterialTheme.typography.titleSmall, color = palette.onSurface, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                    Text("Wear OS shows outputs currently available to this watch.", style = MaterialTheme.typography.bodySmall, color = palette.onSurfaceVariant, textAlign = TextAlign.Center)
+                }
+                WatchButton("Open system output chooser") { onChooseOutput() }
                 WatchButton("Bluetooth settings") { onOpenBluetooth() }
+                Text("If no output is available, playback stays paused until you connect one.", style = MaterialTheme.typography.bodySmall, color = palette.onSurfaceVariant, textAlign = TextAlign.Center)
             }
         }
     }
+}
+
+@Composable
+private fun ConnectionBadge(connected: Boolean) {
+    val palette = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier
+            .clip(CircleShape)
+            .background(if (connected) palette.primaryContainer else palette.surfaceContainerLow)
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Box(Modifier.size(7.dp).background(if (connected) palette.primary else palette.onSurfaceVariant, CircleShape))
+        Text(if (connected) "PHONE CONNECTED" else "PHONE OFFLINE", style = MaterialTheme.typography.labelSmall, color = palette.onSurface, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+@Composable
+private fun Eyebrow(text: String) {
+    Text(text, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, letterSpacing = 0.8.sp)
+}
+
+@Composable
+private fun BackLink(label: String, onClick: () -> Unit) {
+    Text("‹ $label", modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 4.dp), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, textAlign = TextAlign.Center)
+}
+
+@Composable
+private fun WatchPanel(content: @Composable () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(20.dp))
+            .padding(horizontal = 13.dp, vertical = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(5.dp),
+    ) { content() }
+}
+
+@Composable
+private fun WatchActionCard(title: String, detail: String, trailing: String, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 13.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+        Text(trailing, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
+private fun TrackCard(
+    title: String,
+    subtitle: String,
+    status: String,
+    actionLabel: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    onAction: () -> Unit,
+) {
+    val palette = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(15.dp))
+            .background(palette.surfaceContainer)
+            .border(1.dp, palette.outlineVariant, RoundedCornerShape(15.dp))
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(start = 11.dp, end = 7.dp, top = 9.dp, bottom = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(7.dp),
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, style = MaterialTheme.typography.bodyMedium, color = palette.onSurface, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = palette.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(status, style = MaterialTheme.typography.labelSmall, color = if (enabled) palette.primary else palette.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Button(
+            onClick = onAction,
+            enabled = enabled,
+            contentPadding = PaddingValues(horizontal = 7.dp, vertical = 2.dp),
+        ) { Text(actionLabel, color = palette.onPrimary, textAlign = TextAlign.Center) }
+    }
+}
+
+@Composable
+private fun TransportRow(
+    playing: Boolean,
+    enabled: Boolean,
+    onPrevious: () -> Unit,
+    onPlayPause: () -> Unit,
+    onNext: () -> Unit,
+) {
+    val palette = MaterialTheme.colorScheme
+    val iconPalette = if (enabled) palette.onPrimary else palette.onSurfaceVariant
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconButton(onClick = onPrevious, enabled = enabled) {
+            Icon(
+                imageVector = Icons.Outlined.Previous,
+                contentDescription = null,
+                tint = iconPalette
+            )
+        }
+        IconButton(onClick = onPlayPause, enabled = enabled) {
+            Icon(
+                imageVector = if (playing) Icons.Outlined.Pause else Icons.Outlined.PlayArrow,
+                contentDescription = null,
+                tint = iconPalette
+            )
+        }
+        IconButton(onClick = onNext, enabled = enabled) {
+            Icon(
+                imageVector = Icons.Outlined.Next,
+                contentDescription = null,
+                tint = iconPalette
+            )
+        }
+    }
+}
+
+@Composable
+private fun EmptyPanel(title: String, detail: String) {
+    WatchPanel {
+        Icon(
+            imageVector = Icons.Outlined.Music,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.secondary,
+            modifier = Modifier.size(32.dp)
+        )
+        Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+        Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+    }
+}
+
+@Composable
+private fun StatusPanel(title: String, detail: String, tint: Color) {
+    WatchPanel {
+        Text(title, style = MaterialTheme.typography.labelSmall, color = tint, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+        Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface, textAlign = TextAlign.Center)
+    }
+}
+
+private fun formatBytes(bytes: Long): String = when {
+    bytes >= 1024L * 1024L -> "${bytes / (1024L * 1024L)} MB"
+    bytes >= 1024L -> "${bytes / 1024L} KB"
+    else -> "$bytes B"
 }
 
 @Composable
@@ -404,5 +762,21 @@ private fun WatchButton(label: String, onClick: () -> Unit) {
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-    ) { Text(label, textAlign = TextAlign.Center) }
+    ) { 
+        Text(label, textAlign = TextAlign.Center)
+    }
+}
+
+@Composable
+private fun IconWatchButton(icon: ImageVector, contentDescription: String?, onClick: () -> Unit) {
+    IconButton(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            tint = MaterialTheme.colorScheme.onPrimary
+        )
+    }
 }

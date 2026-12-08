@@ -20,7 +20,7 @@ android {
 
     buildTypes {
         debug {
-            buildConfigField("String", "WEB_APP_URL", "\"http://10.0.2.2:3000/en\"")
+            buildConfigField("String", "WEB_APP_URL", "\"http://localhost:3000/en\"")
             manifestPlaceholders["usesCleartextTraffic"] = "true"
         }
         release {

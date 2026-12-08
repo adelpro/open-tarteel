@@ -3,6 +3,7 @@ package us.quran.tarteel.watchhost
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import android.util.Log
 import com.google.android.gms.wearable.MessageEvent
 import com.google.android.gms.wearable.Wearable
 import com.google.android.gms.wearable.WearableListenerService
@@ -17,9 +18,11 @@ private val DATE_TIME_PATTERN = Regex("^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\
 class PhoneWearCommandService : WearableListenerService() {
     override fun onMessageReceived(messageEvent: MessageEvent) {
         if (messageEvent.path != COMMAND_PATH) return
+        Log.i("TarteelWear", "Received watch command on $COMMAND_PATH")
         val commandJson = messageEvent.data.toString(Charsets.UTF_8)
         val command = runCatching { JSONObject(commandJson) }.getOrNull() ?: return
         if (!isValidCommand(command)) return
+        Log.i("TarteelWear", "Validated watch command ${command.optString("action")}")
         WearCommandReplies.dispatch(this, messageEvent.sourceNodeId, commandJson)
     }
 
@@ -89,6 +92,7 @@ object WearCommandReplies {
             ack.opt("state") !is JSONObject
         ) return
         val nodeId = pending.remove(commandId) ?: return
+        Log.i("TarteelWear", "Returning command acknowledgement to watch")
         val prefs = context.getSharedPreferences(PREFERENCES, 0)
         prefs.edit().putString(commandId, ack.toString()).apply()
         send(context, nodeId, ack.toString())
