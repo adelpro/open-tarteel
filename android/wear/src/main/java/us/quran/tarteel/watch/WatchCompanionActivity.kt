@@ -6,6 +6,7 @@ import android.os.Handler
 import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -27,13 +28,21 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.graphics.vector.VectorAsset
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 import androidx.compose.ui.text.font.FontWeight
@@ -352,6 +361,7 @@ private fun WatchCompanionScreen(
     onChooseOutput: () -> Unit,
     onOpenBluetooth: () -> Unit,
 ) {
+    var menuOpen by remember { mutableStateOf(false) }
     val palette = MaterialTheme.colorScheme
     val phoneState = lastAck?.optJSONObject("state")
     val phoneTrack = phoneState?.optJSONObject("track")
@@ -363,29 +373,28 @@ private fun WatchCompanionScreen(
             .fillMaxSize()
             .background(palette.background)
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 18.dp, vertical = 16.dp),
+            .padding(horizontal = 36.dp, vertical = 34.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(9.dp),
     ) {
         when (page) {
             WatchPage.HOME -> {
-                Text(
-                    "OPEN TARTEEL",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = palette.secondary,
-                    letterSpacing = 1.2.sp,
-                    textAlign = TextAlign.Center,
+                HomeHeader(
+                    menuOpen = menuOpen,
+                    onToggleMenu = { menuOpen = !menuOpen },
                 )
-                Text(
-                    "Listen on your wrist",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = palette.onSurface,
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center,
-                )
-                ConnectionBadge(phoneConnected)
+                if (menuOpen) {
+                    MenuItem(
+                        title = "Listen library",
+                        detail = "${savedTracks.size} on watch · ${phoneLibrary?.tracks?.size ?: 0} on phone",
+                        onClick = {
+                            menuOpen = false
+                            onNavigate(WatchPage.LIBRARY)
+                        },
+                    )
+                }
                 if (phoneHasTrack) {
-                    WatchPanel {
+                    WatchPanel(onClick = { onNavigate(WatchPage.REMOTE) }) {
                         Eyebrow("PLAYING ON PHONE")
                         Text(
                             phoneTrack?.optString("surahName").orEmpty(),
@@ -413,19 +422,13 @@ private fun WatchCompanionScreen(
                             onNext = { onRemoteAction("next", null) },
                         )
                     }
+                } else {
+                    EmptyPanel(
+                        if (phoneConnected) "Nothing playing" else "Phone offline",
+                        if (phoneConnected) "Start a recitation on your phone, then control it here." else "Saved watch audio still plays without the phone.",
+                    )
                 }
-                WatchActionCard(
-                    title = "Watch library",
-                    detail = "${savedTracks.size} saved · ${phoneLibrary?.tracks?.size ?: 0} on phone",
-                    trailing = "›",
-                    onClick = { onNavigate(WatchPage.LIBRARY) },
-                )
-                WatchActionCard(
-                    title = "Phone playback",
-                    detail = if (phoneConnected) "Control the recitation on your phone" else "Reconnect your phone to use remote controls",
-                    trailing = "›",
-                    onClick = { onNavigate(WatchPage.REMOTE) },
-                )
+                ConnectionBadge(phoneConnected)
                 if (failedTransfers.isNotEmpty()) {
                     Text("${failedTransfers.size} transfer${if (failedTransfers.size == 1) "" else "s"} need attention", color = palette.error, style = MaterialTheme.typography.bodySmall)
                 }
@@ -466,7 +469,7 @@ private fun WatchCompanionScreen(
                             title = track.surahName,
                             subtitle = track.reciterName,
                             status = if (active) "SENDING" else "SEND TO WATCH",
-                            actionLabel = if (active) "…" else "↓",
+                            actionGlyph = WatchGlyph.DOWNLOAD,
                             enabled = !active && phoneConnected,
                             onClick = { if (!active) onTransfer(track.trackId) },
                             onAction = { if (!active) onTransfer(track.trackId) },
@@ -486,7 +489,7 @@ private fun WatchCompanionScreen(
                             title = track.surahName,
                             subtitle = track.reciterName,
                             status = "ON WATCH · ${formatBytes(track.bytes)}",
-                            actionLabel = "▶",
+                            actionGlyph = WatchGlyph.PLAY,
                             enabled = true,
                             onClick = { onPlayTrack(track) },
                             onAction = { onPlayTrack(track) },
@@ -620,13 +623,14 @@ private fun BackLink(label: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun WatchPanel(content: @Composable () -> Unit) {
+private fun WatchPanel(onClick: (() -> Unit)? = null, content: @Composable () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(20.dp))
             .background(MaterialTheme.colorScheme.surfaceContainer)
             .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(20.dp))
+            .clickable(enabled = onClick != null) { onClick?.invoke() }
             .padding(horizontal = 13.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(5.dp),
@@ -634,23 +638,59 @@ private fun WatchPanel(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun WatchActionCard(title: String, detail: String, trailing: String, onClick: () -> Unit) {
+private fun HomeHeader(menuOpen: Boolean, onToggleMenu: () -> Unit) {
+    val palette = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Text(
+                "OPEN TARTEEL",
+                style = MaterialTheme.typography.labelSmall,
+                color = palette.secondary,
+                letterSpacing = 1.2.sp,
+                maxLines = 1,
+            )
+            Text(
+                "Listen on your wrist",
+                style = MaterialTheme.typography.titleSmall,
+                color = palette.onSurface,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        GlyphButton(
+            glyph = WatchGlyph.MENU,
+            size = 32.dp,
+            filled = menuOpen,
+            label = "Menu",
+            onClick = onToggleMenu,
+        )
+    }
+}
+
+@Composable
+private fun MenuItem(title: String, detail: String, onClick: () -> Unit) {
+    val palette = MaterialTheme.colorScheme
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainer)
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp))
+            .background(palette.surfaceContainerHigh)
+            .border(1.dp, palette.outlineVariant, RoundedCornerShape(16.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 13.dp, vertical = 12.dp),
+            .padding(horizontal = 10.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(9.dp),
     ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        GlyphBadge(WatchGlyph.LIST)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Text(title, style = MaterialTheme.typography.titleSmall, color = palette.onSurface, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(detail, style = MaterialTheme.typography.bodySmall, color = palette.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        Text(trailing, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -659,7 +699,7 @@ private fun TrackCard(
     title: String,
     subtitle: String,
     status: String,
-    actionLabel: String,
+    actionGlyph: WatchGlyph,
     enabled: Boolean,
     onClick: () -> Unit,
     onAction: () -> Unit,
@@ -672,7 +712,7 @@ private fun TrackCard(
             .background(palette.surfaceContainer)
             .border(1.dp, palette.outlineVariant, RoundedCornerShape(15.dp))
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(start = 11.dp, end = 7.dp, top = 9.dp, bottom = 9.dp),
+            .padding(start = 11.dp, end = 8.dp, top = 9.dp, bottom = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(7.dp),
     ) {
@@ -681,11 +721,13 @@ private fun TrackCard(
             Text(subtitle, style = MaterialTheme.typography.bodySmall, color = palette.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(status, style = MaterialTheme.typography.labelSmall, color = if (enabled) palette.primary else palette.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        Button(
-            onClick = onAction,
+        GlyphButton(
+            glyph = actionGlyph,
+            size = 32.dp,
             enabled = enabled,
-            contentPadding = PaddingValues(horizontal = 7.dp, vertical = 2.dp),
-        ) { Text(actionLabel, color = palette.onPrimary, textAlign = TextAlign.Center) }
+            filled = true,
+            onClick = onAction,
+        )
     }
 }
 
@@ -697,46 +739,40 @@ private fun TransportRow(
     onPlayPause: () -> Unit,
     onNext: () -> Unit,
 ) {
-    val palette = MaterialTheme.colorScheme
-    val iconPalette = if (enabled) palette.onPrimary else palette.onSurfaceVariant
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconButton(onClick = onPrevious, enabled = enabled) {
-            Icon(
-                imageVector = Icons.Outlined.Previous,
-                contentDescription = null,
-                tint = iconPalette
-            )
-        }
-        IconButton(onClick = onPlayPause, enabled = enabled) {
-            Icon(
-                imageVector = if (playing) Icons.Outlined.Pause else Icons.Outlined.PlayArrow,
-                contentDescription = null,
-                tint = iconPalette
-            )
-        }
-        IconButton(onClick = onNext, enabled = enabled) {
-            Icon(
-                imageVector = Icons.Outlined.Next,
-                contentDescription = null,
-                tint = iconPalette
-            )
-        }
+        GlyphButton(
+            glyph = WatchGlyph.PREVIOUS,
+            size = 38.dp,
+            enabled = enabled,
+            label = "Previous",
+            onClick = onPrevious,
+        )
+        GlyphButton(
+            glyph = if (playing) WatchGlyph.PAUSE else WatchGlyph.PLAY,
+            size = 48.dp,
+            enabled = enabled,
+            filled = true,
+            label = if (playing) "Pause" else "Play",
+            onClick = onPlayPause,
+        )
+        GlyphButton(
+            glyph = WatchGlyph.NEXT,
+            size = 38.dp,
+            enabled = enabled,
+            label = "Next",
+            onClick = onNext,
+        )
     }
 }
 
 @Composable
 private fun EmptyPanel(title: String, detail: String) {
     WatchPanel {
-        Icon(
-            imageVector = Icons.Outlined.Music,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.secondary,
-            modifier = Modifier.size(32.dp)
-        )
+        GlyphBadge(WatchGlyph.NOTE, size = 34.dp)
         Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
         Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
     }
@@ -762,21 +798,141 @@ private fun WatchButton(label: String, onClick: () -> Unit) {
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-    ) { 
-        Text(label, textAlign = TextAlign.Center)
+    ) {
+        Text(label, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+private enum class WatchGlyph { PLAY, PAUSE, PREVIOUS, NEXT, MENU, LIST, DOWNLOAD, NOTE }
+
+@Composable
+private fun GlyphButton(
+    glyph: WatchGlyph,
+    size: Dp = 38.dp,
+    enabled: Boolean = true,
+    filled: Boolean = false,
+    label: String? = null,
+    onClick: () -> Unit,
+) {
+    val palette = MaterialTheme.colorScheme
+    val background = when {
+        !enabled -> palette.surfaceContainerLow
+        filled -> palette.primary
+        else -> palette.surfaceContainerHigh
+    }
+    val tint = when {
+        !enabled -> palette.onSurfaceVariant.copy(alpha = 0.45f)
+        filled -> palette.onPrimary
+        else -> palette.onSurface
+    }
+    val outline = if (filled || !enabled) Modifier else Modifier.border(1.dp, palette.outlineVariant, CircleShape)
+    Box(
+        modifier = Modifier
+            .size(size)
+            .clip(CircleShape)
+            .background(background)
+            .then(outline)
+            .clickable(enabled = enabled, onClick = onClick)
+            .then(if (label == null) Modifier else Modifier.semantics { contentDescription = label }),
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(Modifier.size(size * 0.44f)) { drawGlyph(glyph, tint) }
     }
 }
 
 @Composable
-private fun IconWatchButton(icon: ImageVector, contentDescription: String?, onClick: () -> Unit) {
-    IconButton(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
+private fun GlyphBadge(glyph: WatchGlyph, size: Dp = 28.dp) {
+    val palette = MaterialTheme.colorScheme
+    Box(
+        modifier = Modifier
+            .size(size)
+            .clip(CircleShape)
+            .background(palette.primaryContainer),
+        contentAlignment = Alignment.Center,
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = contentDescription,
-            tint = MaterialTheme.colorScheme.onPrimary
+        Canvas(Modifier.size(size * 0.46f)) { drawGlyph(glyph, palette.primary) }
+    }
+}
+
+private fun DrawScope.drawGlyph(glyph: WatchGlyph, color: Color) {
+    val w = size.width
+    val h = size.height
+    val bar = w * 0.2f
+    val round = CornerRadius(bar / 2f)
+    when (glyph) {
+        WatchGlyph.PLAY -> drawPath(
+            Path().apply {
+                moveTo(w * 0.12f, 0f)
+                lineTo(w * 0.12f, h)
+                lineTo(w * 0.98f, h / 2f)
+                close()
+            },
+            color,
         )
+        WatchGlyph.PAUSE -> {
+            drawRoundRect(color, Offset(w * 0.06f, 0f), Size(w * 0.32f, h), round)
+            drawRoundRect(color, Offset(w * 0.62f, 0f), Size(w * 0.32f, h), round)
+        }
+        WatchGlyph.PREVIOUS -> {
+            drawRoundRect(color, Offset(0f, 0f), Size(bar, h), round)
+            drawPath(
+                Path().apply {
+                    moveTo(w, 0f)
+                    lineTo(w, h)
+                    lineTo(w * 0.24f, h / 2f)
+                    close()
+                },
+                color,
+            )
+        }
+        WatchGlyph.NEXT -> {
+            drawRoundRect(color, Offset(w - bar, 0f), Size(bar, h), round)
+            drawPath(
+                Path().apply {
+                    moveTo(0f, 0f)
+                    lineTo(0f, h)
+                    lineTo(w * 0.76f, h / 2f)
+                    close()
+                },
+                color,
+            )
+        }
+        WatchGlyph.MENU -> {
+            val thickness = h * 0.15f
+            listOf(0.1f, 0.42f, 0.74f).forEach { top ->
+                drawRoundRect(
+                    color,
+                    Offset(0f, h * top),
+                    Size(w, thickness),
+                    CornerRadius(thickness / 2f),
+                )
+            }
+        }
+        WatchGlyph.LIST -> {
+            val thickness = h * 0.15f
+            val corner = CornerRadius(thickness / 2f)
+            listOf(0.1f, 0.42f, 0.74f).forEach { top ->
+                drawRoundRect(color, Offset(0f, h * top), Size(w * 0.2f, thickness), corner)
+                drawRoundRect(color, Offset(w * 0.32f, h * top), Size(w * 0.68f, thickness), corner)
+            }
+        }
+        WatchGlyph.DOWNLOAD -> {
+            drawRoundRect(color, Offset(w * 0.42f, 0f), Size(w * 0.16f, h * 0.5f))
+            drawPath(
+                Path().apply {
+                    moveTo(w * 0.2f, h * 0.42f)
+                    lineTo(w * 0.8f, h * 0.42f)
+                    lineTo(w * 0.5f, h * 0.78f)
+                    close()
+                },
+                color,
+            )
+            drawRoundRect(color, Offset(0f, h * 0.86f), Size(w, h * 0.14f), round)
+        }
+        WatchGlyph.NOTE -> {
+            drawRoundRect(color, Offset(w * 0.55f, 0f), Size(w * 0.18f, h * 0.72f))
+            drawCircle(color, radius = w * 0.26f, center = Offset(w * 0.32f, h * 0.7f))
+            drawRoundRect(color, Offset(w * 0.55f, 0f), Size(w * 0.45f, h * 0.18f), round)
+        }
     }
 }
