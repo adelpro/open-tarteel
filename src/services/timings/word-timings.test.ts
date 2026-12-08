@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   groupByAyah,
   MIN_WORD_COVERAGE,
+  parseMp3quranV4PositionWords,
   parseMp3quranV4Words,
   parseQuranFoundationWords,
   repairAyah,
@@ -130,5 +131,45 @@ describe('repairAyah', () => {
     const repaired = repairAyah([], 0);
     expect(repaired.coverage).toBe(0);
     expect(repaired.fallback).toBe(true);
+  });
+});
+
+describe('parseMp3quranV4PositionWords', () => {
+  it('flattens view=positions maps in chronological order and preserves repeats', () => {
+    const words = parseMp3quranV4PositionWords({
+      '1': {
+        '1': [[13385, 14228, 1]],
+        '2': [
+          [14228, 15108, 1],
+          [19000, 19800, 2],
+        ],
+      },
+      '2': {
+        '1': [[18340, 19509, 1]],
+      },
+      '0': {
+        '1': [[7849, 12150, 1]],
+      },
+    });
+
+    expect(words).toEqual([
+      { ayah: 1, word: 1, startMs: 13385, endMs: 14228 },
+      { ayah: 1, word: 2, startMs: 14228, endMs: 15108 },
+      { ayah: 2, word: 1, startMs: 18340, endMs: 19509 },
+      { ayah: 1, word: 2, startMs: 19000, endMs: 19800 },
+    ]);
+  });
+
+  it('drops non-object payloads and invalid spans', () => {
+    expect(parseMp3quranV4PositionWords(null)).toEqual([]);
+    expect(parseMp3quranV4PositionWords([])).toEqual([]);
+    expect(
+      parseMp3quranV4PositionWords({
+        '1': {
+          '0': [[100, 200, 1]],
+          '1': [[200, 100, 1], ['bad'], [300, 400, 1]],
+        },
+      })
+    ).toEqual([{ ayah: 1, word: 1, startMs: 300, endMs: 400 }]);
   });
 });

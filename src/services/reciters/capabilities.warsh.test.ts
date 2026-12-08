@@ -19,6 +19,12 @@ describe('Warsh follow-along gate', () => {
     expect(
       followAlongBlockReason(LinkSource.MP3QURAN_V4, moshaf, true, true)
     ).toBeNull();
+    expect(
+      followAlongBlockReason(LinkSource.MP3QURAN_V4, moshaf, false, true, true)
+    ).toBeNull();
+    expect(
+      followAlongBlockReason(LinkSource.MP3QURAN_V4, moshaf, false, true, false)
+    ).toBe('offline');
   });
 
   it('blocks al-Asbahani Warsh recitations via tariqCode or name even when opted in', () => {

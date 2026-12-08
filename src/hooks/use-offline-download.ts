@@ -3,14 +3,22 @@
 import { useAtom, useAtomValue } from 'jotai';
 import { useCallback, useEffect, useMemo } from 'react';
 
-import { selectedReciterAtom } from '@/jotai/atom';
+import { selectedReciterAtom, warshFollowAlongAtom } from '@/jotai/atom';
 import { offlineStateAtom } from '@/jotai/offline';
 import {
   deleteDownloads,
+  deleteOfflineTimings,
   getAllDownloads,
+  getAllOfflineTimingKeys,
+  offlineTimingKey,
   putDownload,
   putDownloads,
 } from '@/services/offline/database';
+import {
+  cacheMp3QuranV4ReciterTimings,
+  cacheOfflineFollowAlongAssets,
+  cacheSingleSurahTiming,
+} from '@/services/offline/timings';
 import type {
   CachedMoshaf,
   DownloadProgress,
@@ -18,7 +26,8 @@ import type {
   OfflineErrorCode,
   StorageEstimate,
 } from '@/services/offline/types';
-import type { Playlist } from '@/types';
+import { canUseFollowAlong } from '@/services/reciters/capabilities';
+import { LinkSource, type Playlist, type Reciter } from '@/types';
 
 export type {
   CachedMoshaf,
@@ -41,6 +50,13 @@ class StorageQuotaError extends Error {
   name = 'StorageQuotaError';
 }
 
+function parseSurahNumber(surahId: string | undefined): number | null {
+  const surahNumber = Number(surahId);
+  return Number.isInteger(surahNumber) && surahNumber >= 1 && surahNumber <= 114
+    ? surahNumber
+    : null;
+}
+
 function isQuotaError(error: unknown): boolean {
   if (error instanceof StorageQuotaError) return true;
   if (error instanceof DOMException) {
@@ -57,10 +73,12 @@ const canUseCache = (): boolean =>
 
 export function useOfflineDownload() {
   const selectedReciter = useAtomValue(selectedReciterAtom);
+  const warshFollowAlong = useAtomValue(warshFollowAlongAtom);
   const [state, setState] = useAtom(offlineStateAtom);
   const {
     cachedUrls,
     records,
+    timingKeys,
     progress,
     singleTrackLoading,
     singleTrackProgress,
@@ -72,6 +90,7 @@ export function useOfflineDownload() {
   const context = useMemo(() => {
     if (!selectedReciter) return null;
     return {
+      source: selectedReciter.source,
       reciterId: selectedReciter.id,
       moshafId: selectedReciter.moshaf.id,
       reciterName: selectedReciter.name,
@@ -130,7 +149,10 @@ export function useOfflineDownload() {
       const cache = await caches.open(OFFLINE_CACHE);
       const keys = await cache.keys();
       const urls = new Set(keys.map((request) => request.url));
-      const records = await getAllDownloads();
+      const [records, storedTimingKeys] = await Promise.all([
+        getAllDownloads(),
+        getAllOfflineTimingKeys(),
+      ]);
       const known = new Map(records.map((record) => [record.url, record]));
 
       const stale = records
@@ -157,6 +179,7 @@ export function useOfflineDownload() {
         ...previous,
         cachedUrls: urls,
         records: nextRecords,
+        timingKeys: new Set(storedTimingKeys),
         hydrated: true,
       }));
     } catch {
@@ -257,6 +280,18 @@ export function useOfflineDownload() {
     []
   );
 
+  const addTimingKeys = useCallback(
+    (keys: string[]) => {
+      if (keys.length === 0) return;
+      setState((previous) => {
+        const next = new Set(previous.timingKeys);
+        for (const key of keys) next.add(key);
+        return { ...previous, timingKeys: next };
+      });
+    },
+    [setState]
+  );
+
   // ── Download a single track ─────────────────────────
   const downloadTrack = useCallback(
     async (url: string): Promise<boolean> => {
@@ -264,6 +299,44 @@ export function useOfflineDownload() {
 
       let controller: AbortController | null = null;
       let currentOperation = 0;
+      const cacheSingleTrackTiming = async (signal?: AbortSignal) => {
+        if (
+          !selectedReciter ||
+          !canUseFollowAlong(
+            selectedReciter.source,
+            selectedReciter.moshaf,
+            warshFollowAlong
+          )
+        ) {
+          return;
+        }
+        const surahId = selectedReciter.moshaf.playlist.find(
+          (item) => item.link === url
+        )?.surahId;
+        const surahNumber = parseSurahNumber(surahId);
+        if (surahNumber === null) {
+          return;
+        }
+        await cacheOfflineFollowAlongAssets(
+          selectedReciter.moshaf.riwaya,
+          surahNumber,
+          signal
+        );
+        const key = offlineTimingKey(
+          selectedReciter.source,
+          selectedReciter.moshaf.id,
+          surahNumber
+        );
+        if (timingKeys.has(key)) return;
+        const savedKey = await cacheSingleSurahTiming(
+          selectedReciter.source,
+          selectedReciter.moshaf.id,
+          surahNumber,
+          signal
+        );
+        if (savedKey) addTimingKeys([savedKey]);
+      };
+
       try {
         const cache = await caches.open(OFFLINE_CACHE);
         if (await cache.match(url)) {
@@ -271,6 +344,7 @@ export function useOfflineDownload() {
             ...previous,
             cachedUrls: new Set([...previous.cachedUrls, url]),
           }));
+          await cacheSingleTrackTiming();
           return true;
         }
 
@@ -323,6 +397,7 @@ export function useOfflineDownload() {
           singleTrackLoading: null,
           singleTrackProgress: 0,
         }));
+        await cacheSingleTrackTiming(controller.signal);
         return true;
       } catch (error) {
         if (currentOperation !== operationId) return false;
@@ -345,7 +420,16 @@ export function useOfflineDownload() {
         }
       }
     },
-    [buildRecord, checkStorageAvailable, fetchWithProgress, setState]
+    [
+      addTimingKeys,
+      buildRecord,
+      checkStorageAvailable,
+      fetchWithProgress,
+      selectedReciter,
+      setState,
+      timingKeys,
+      warshFollowAlong,
+    ]
   );
 
   // ── Download all tracks ─────────────────────────────
@@ -357,6 +441,60 @@ export function useOfflineDownload() {
       const controller = new AbortController();
       activeController = controller;
       const currentOperation = ++operationId;
+      const reciterSnapshot = selectedReciter;
+      const followAlongEligible = Boolean(
+        reciterSnapshot &&
+        canUseFollowAlong(
+          reciterSnapshot.source,
+          reciterSnapshot.moshaf,
+          warshFollowAlong
+        )
+      );
+      const timingKeysSnapshot = new Set(timingKeys);
+      let v4BundlePromise: Promise<string[]> | null = null;
+      if (
+        followAlongEligible &&
+        reciterSnapshot?.source === LinkSource.MP3QURAN_V4
+      ) {
+        v4BundlePromise = cacheMp3QuranV4ReciterTimings(
+          reciterSnapshot.moshaf,
+          controller.signal
+        );
+      }
+
+      const maybeCacheTrackFollowAlong = async (surahId: string) => {
+        if (!followAlongEligible || !reciterSnapshot) {
+          return;
+        }
+        const surahNumber = parseSurahNumber(surahId);
+        if (surahNumber === null) {
+          return;
+        }
+        await cacheOfflineFollowAlongAssets(
+          reciterSnapshot.moshaf.riwaya,
+          surahNumber,
+          controller.signal
+        );
+        if (reciterSnapshot.source !== LinkSource.QURAN_FOUNDATION) {
+          return;
+        }
+        const key = offlineTimingKey(
+          LinkSource.QURAN_FOUNDATION,
+          reciterSnapshot.moshaf.id,
+          surahNumber
+        );
+        if (timingKeysSnapshot.has(key)) return;
+        const savedKey = await cacheSingleSurahTiming(
+          LinkSource.QURAN_FOUNDATION,
+          reciterSnapshot.moshaf.id,
+          surahNumber,
+          controller.signal
+        );
+        if (savedKey) {
+          timingKeysSnapshot.add(savedKey);
+          addTimingKeys([savedKey]);
+        }
+      };
 
       const total = playlist.length;
       const uncached = playlist.filter((item) => !cachedUrls.has(item.link));
@@ -425,6 +563,7 @@ export function useOfflineDownload() {
                 currentUrl: null,
                 currentTrackProgress: 0,
               });
+              await maybeCacheTrackFollowAlong(item.surahId);
               continue;
             }
 
@@ -476,6 +615,7 @@ export function useOfflineDownload() {
                   record,
                 ],
               }));
+              await maybeCacheTrackFollowAlong(item.surahId);
             }
           } catch (error) {
             if (controller.signal.aborted) break;
@@ -494,6 +634,9 @@ export function useOfflineDownload() {
           });
         }
       } finally {
+        if (v4BundlePromise) {
+          await v4BundlePromise.catch(() => []);
+        }
         if (currentOperation === operationId) {
           setState((previous) => ({ ...previous, progress: null }));
         }
@@ -502,12 +645,16 @@ export function useOfflineDownload() {
       }
     },
     [
+      addTimingKeys,
       buildRecord,
       cachedUrls,
       checkStorageAvailable,
       fetchWithProgress,
       refreshCachedUrls,
+      selectedReciter,
       setState,
+      timingKeys,
+      warshFollowAlong,
     ]
   );
 
@@ -529,12 +676,27 @@ export function useOfflineDownload() {
     }));
   }, [setState]);
 
+  const deleteTimingKeysForUrls = useCallback(
+    async (urls: string[]) => {
+      const keys = collectTimingKeysForUrls(urls, records, selectedReciter);
+      if (keys.length === 0) return;
+      await deleteOfflineTimings(keys);
+      setState((previous) => {
+        const next = new Set(previous.timingKeys);
+        for (const key of keys) next.delete(key);
+        return { ...previous, timingKeys: next };
+      });
+    },
+    [records, selectedReciter, setState]
+  );
+
   const removeTrack = useCallback(
     async (url: string) => {
       if (!canUseCache()) return;
       const cache = await caches.open(OFFLINE_CACHE);
       await cache.delete(url);
       await deleteDownloads([url]);
+      await deleteTimingKeysForUrls([url]);
       setState((previous) => {
         const next = new Set(previous.cachedUrls);
         next.delete(url);
@@ -545,18 +707,26 @@ export function useOfflineDownload() {
         };
       });
     },
-    [setState]
+    [deleteTimingKeysForUrls, setState]
   );
 
   const removeAllTracks = useCallback(
     async (playlist: Playlist) => {
       if (!canUseCache()) return;
+      const urls = playlist.map((item) => item.link);
       const cache = await caches.open(OFFLINE_CACHE);
-      await Promise.all(playlist.map((item) => cache.delete(item.link)));
-      await deleteDownloads(playlist.map((item) => item.link));
+      await Promise.all(urls.map((link) => cache.delete(link)));
+      await deleteDownloads(urls);
+      await deleteTimingKeysForUrls(urls);
       await refreshCachedUrls();
     },
-    [refreshCachedUrls]
+    [deleteTimingKeysForUrls, refreshCachedUrls]
+  );
+
+  const hasOfflineTiming = useCallback(
+    (source: LinkSource, moshafId: string, surah: number) =>
+      timingKeys.has(offlineTimingKey(source, moshafId, surah)),
+    [timingKeys]
   );
 
   const isTrackCached = useCallback(
@@ -654,14 +824,16 @@ export function useOfflineDownload() {
       const cache = await caches.open(OFFLINE_CACHE);
       await Promise.all(links.map((link) => cache.delete(link)));
       await deleteDownloads(links);
+      await deleteTimingKeysForUrls(links);
       await refreshCachedUrls();
     },
-    [refreshCachedUrls]
+    [deleteTimingKeysForUrls, refreshCachedUrls]
   );
 
   return {
     cachedUrls,
     records,
+    timingKeys,
     progress,
     singleTrackLoading,
     singleTrackProgress,
@@ -675,6 +847,7 @@ export function useOfflineDownload() {
     removeTrack,
     removeAllTracks,
     isTrackCached,
+    hasOfflineTiming,
     isReciterDownloaded,
     getCachedCount,
     isAllCached,
@@ -684,6 +857,33 @@ export function useOfflineDownload() {
     getCachedMoshafs,
     removeCachedLinks,
   };
+}
+
+function collectTimingKeysForUrls(
+  urls: string[],
+  records: OfflineDownloadRecord[],
+  fallbackReciter: Reciter | null
+): string[] {
+  const byUrl = new Map(records.map((record) => [record.url, record]));
+  const keys = new Set<string>();
+  for (const url of urls) {
+    const record = byUrl.get(url);
+    const source =
+      record?.source ??
+      (fallbackReciter && record?.moshafId === fallbackReciter.moshaf.id
+        ? fallbackReciter.source
+        : undefined);
+    const moshafId = record?.moshafId ?? fallbackReciter?.moshaf.id;
+    const surahId =
+      record?.surahId ??
+      fallbackReciter?.moshaf.playlist.find((item) => item.link === url)
+        ?.surahId;
+    const surahNumber = parseSurahNumber(surahId);
+    if (source && moshafId && surahNumber !== null) {
+      keys.add(offlineTimingKey(source, moshafId, surahNumber));
+    }
+  }
+  return [...keys];
 }
 
 function controllerAborted(error: unknown): boolean {

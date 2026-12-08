@@ -83,17 +83,26 @@ export default function Player({ playlist, initialTrackIndex = 0 }: Props) {
   const [shuffledIndices, setShuffledIndices] = useState<number[]>([]);
   const [isOpen, setIsOpen] = useState(false);
 
+  const { isTrackCached, hasOfflineTiming } = useOfflineDownload();
   const isOnline = useNetworkStatus();
+  const hasOfflineTimings =
+    selectedReciter && currentTrack !== undefined
+      ? (hasOfflineTiming?.(
+          selectedReciter.source,
+          selectedReciter.moshaf.id,
+          currentTrack + 1
+        ) ?? false)
+      : false;
   const followAlongBlock =
     selectedReciter && currentTrack !== undefined
       ? followAlongBlockReason(
           selectedReciter.source,
           selectedReciter.moshaf,
           isOnline,
-          warshFollowAlong
+          warshFollowAlong,
+          hasOfflineTimings
         )
       : null;
-  const { isTrackCached } = useOfflineDownload();
 
   // In offline mode, determine which track indices are cached/playable
   const availableIndices = React.useMemo(() => {

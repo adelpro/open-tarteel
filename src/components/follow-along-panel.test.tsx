@@ -5,8 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ahkamTagsAtom } from '@/jotai/atom';
 import { loadSurahLines } from '@/services/mushaf-lines';
+import { getOfflineTiming } from '@/services/offline/database';
 import type { AyahData, SurahData } from '@/services/quran-text/types';
-import { Riwaya } from '@/types';
+import { LinkSource, Riwaya } from '@/types';
 
 import { FollowAlongPanel } from './follow-along-panel';
 
@@ -36,9 +37,14 @@ vi.mock('@/services/mushaf-lines', async (importOriginal) => ({
   loadSurahLines: vi.fn(),
 }));
 
+vi.mock('@/services/offline/database', () => ({
+  getOfflineTiming: vi.fn(),
+}));
+
 beforeEach(() => {
   fixtures.surah = surah;
   vi.mocked(loadSurahLines).mockRejectedValue(new Error('no layout'));
+  vi.mocked(getOfflineTiming).mockResolvedValue(null);
 });
 
 const renderPanel = (ahkamTags = true) => {
@@ -304,5 +310,30 @@ describe('FollowAlongPanel', () => {
 
     const line = await screen.findByLabelText('Ayah 1');
     expect(line.textContent).toContain('أَحَدٌ');
+  });
+
+  it('loads cached offline timings from IndexedDB without fetching /api/timings', async () => {
+    const fetchSpy = vi.fn();
+    vi.stubGlobal('fetch', fetchSpy);
+    vi.mocked(getOfflineTiming).mockResolvedValueOnce({
+      key: 'mp3quran.v4:14:112',
+      source: LinkSource.MP3QURAN_V4,
+      moshafId: '14',
+      surah: 112,
+      timings: [{ ayah: 1, startMs: 0, endMs: 4000 }],
+      words: [
+        { ayah: 1, word: 1, startMs: 0, endMs: 1000 },
+        { ayah: 1, word: 2, startMs: 1000, endMs: 2000 },
+        { ayah: 1, word: 3, startMs: 2000, endMs: 3000 },
+        { ayah: 1, word: 4, startMs: 3000, endMs: 4000 },
+      ],
+      cachedAt: 1000,
+    });
+
+    renderPanel();
+
+    const line = await screen.findByLabelText('Ayah 1');
+    expect(line.textContent).toContain('قُلْ');
+    expect(fetchSpy).not.toHaveBeenCalled();
   });
 });

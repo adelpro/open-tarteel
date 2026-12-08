@@ -18,7 +18,10 @@ vi.mock('@/hooks/use-network-status', () => ({
   useNetworkStatus: () => true,
 }));
 vi.mock('@/hooks/use-offline-download', () => ({
-  useOfflineDownload: () => ({ isTrackCached: () => true }),
+  useOfflineDownload: () => ({
+    isTrackCached: () => true,
+    hasOfflineTiming: () => false,
+  }),
 }));
 vi.mock('./player-controls', () => ({ default: () => null }));
 vi.mock('./range', () => ({ default: () => null }));

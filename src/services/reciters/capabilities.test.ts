@@ -218,4 +218,25 @@ describe('followAlongBlockReason', () => {
       )
     ).toBeNull();
   });
+
+  it('allows offline playback when offline timings are cached', () => {
+    expect(
+      followAlongBlockReason(
+        LinkSource.QURAN_FOUNDATION,
+        moshaf('2'),
+        false,
+        false,
+        true
+      )
+    ).toBeNull();
+    expect(
+      followAlongBlockReason(
+        LinkSource.QURAN_FOUNDATION,
+        moshaf('2'),
+        false,
+        false,
+        false
+      )
+    ).toBe('offline');
+  });
 });

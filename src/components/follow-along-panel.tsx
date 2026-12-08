@@ -29,6 +29,7 @@ import {
   loadSurahLines,
   type SurahLines,
 } from '@/services/mushaf-lines';
+import { getOfflineTiming } from '@/services/offline/database';
 import { loadSurah, type SurahData } from '@/services/quran-text';
 import {
   ahkamProfileForRiwaya,
@@ -108,16 +109,24 @@ export function FollowAlongPanel({
         signal: controller.signal,
         ...(isWarsh ? { basePath: '/data/quran/warsh' } : {}),
       }),
-      fetch(
-        `/api/timings/${encodeURIComponent(source)}/${encodeURIComponent(
-          moshafId
-        )}/${surah}`,
-        { signal: controller.signal }
-      ).then((response) =>
-        response.ok
-          ? (response.json() as Promise<TimingBody>)
-          : Promise.reject(new Error(`timings ${response.status}`))
-      ),
+      getOfflineTiming(source, moshafId, surah).then((cached) => {
+        if (cached && cached.words.length > 0) {
+          return {
+            timings: cached.timings,
+            words: cached.words,
+          } satisfies TimingBody;
+        }
+        return fetch(
+          `/api/timings/${encodeURIComponent(source)}/${encodeURIComponent(
+            moshafId
+          )}/${surah}`,
+          { signal: controller.signal }
+        ).then((response) =>
+          response.ok
+            ? (response.json() as Promise<TimingBody>)
+            : Promise.reject(new Error(`timings ${response.status}`))
+        );
+      }),
       // The printed layout is Hafs-only; Warsh uses the ayah fallback.
       isWarsh
         ? Promise.resolve(null)

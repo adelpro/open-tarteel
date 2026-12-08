@@ -215,9 +215,10 @@ export const followAlongBlockReason = (
       })
     | null,
   online = true,
-  warshEnabled = false
+  warshEnabled = false,
+  hasOfflineTimings = false
 ): FollowAlongBlock => {
-  if (!online) return 'offline';
+  if (!online && !hasOfflineTimings) return 'offline';
   if (!source || !moshaf) return 'provider';
   if (getCapabilities(source).timing !== 'word') return 'provider';
   if (moshaf.riwaya === Riwaya.Warsh) {

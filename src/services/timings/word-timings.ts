@@ -59,9 +59,9 @@ export function parseQuranFoundationWords(
 }
 
 /**
- * MP3Quran v4: `data.words = [[ayah, word, start, end, flag]]` for the whole
- * surah. The flag is undocumented and never used. `ayah: 0` is the opening
- * basmala and never carries words, but it is skipped defensively.
+ * MP3Quran v4: `data.words = [[ayah, word, start, end, occurrence]]` for the
+ * whole surah, where `occurrence` (`1`, `2`, ...) marks repeated utterances.
+ * `ayah: 0` is the opening basmala and never carries words, so it is skipped.
  */
 export function parseMp3quranV4Words(rows: unknown): WordTiming[] {
   if (!Array.isArray(rows)) return [];
@@ -82,6 +82,47 @@ export function parseMp3quranV4Words(rows: unknown): WordTiming[] {
     words.push({ ayah, word, startMs, endMs });
   }
 
+  return words;
+}
+
+/**
+ * MP3Quran v4 timing-release CDN bundle (`view=positions`):
+ * `ayahs[ayah][word] = [[startMs, endMs, occurrence], ...]`.
+ * Flatten into chronological {@link WordTiming} intervals while preserving
+ * every repeated occurrence and dropping unusable spans.
+ */
+export function parseMp3quranV4PositionWords(ayahsMap: unknown): WordTiming[] {
+  if (!ayahsMap || typeof ayahsMap !== 'object' || Array.isArray(ayahsMap)) {
+    return [];
+  }
+
+  const words: WordTiming[] = [];
+  for (const [ayahKey, wordMap] of Object.entries(ayahsMap)) {
+    const ayah = Number(ayahKey);
+    if (!Number.isInteger(ayah) || ayah < 1) continue;
+    if (!wordMap || typeof wordMap !== 'object' || Array.isArray(wordMap)) {
+      continue;
+    }
+
+    for (const [wordKey, spans] of Object.entries(wordMap)) {
+      const word = Number(wordKey);
+      if (!Number.isInteger(word) || word < 1 || !Array.isArray(spans)) {
+        continue;
+      }
+
+      for (const span of spans) {
+        if (!Array.isArray(span) || span.length < 2) continue;
+        const startMs = toNumber(span[0]);
+        const endMs = toNumber(span[1]);
+        if (startMs == null || endMs == null || endMs <= startMs) continue;
+        words.push({ ayah, word, startMs, endMs });
+      }
+    }
+  }
+
+  words.sort(
+    (a, b) => a.startMs - b.startMs || a.ayah - b.ayah || a.word - b.word
+  );
   return words;
 }
 

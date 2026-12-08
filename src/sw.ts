@@ -167,6 +167,25 @@ const appAssetsCache = {
   }),
 };
 
+const quranDataCache = {
+  matcher: ({ url }: { url: URL }) =>
+    url.origin === self.location.origin &&
+    (url.pathname.startsWith('/data/quran/') ||
+      url.pathname.startsWith('/data/mushaf/')),
+  handler: new CacheFirst({
+    cacheName: 'quran-data-v1',
+    plugins: [
+      new ExpirationPlugin({
+        maxEntries: 500,
+        maxAgeSeconds: 90 * 24 * 60 * 60,
+      }),
+      new CacheableResponsePlugin({
+        statuses: [200],
+      }),
+    ],
+  }),
+};
+
 const pageNavigationCache = {
   matcher: ({ request }: { request: Request }) => request.mode === 'navigate',
   handler: {
@@ -219,6 +238,7 @@ const runtimeCaching = [
   quranAudioCache,
   apiRecitersCache,
   appAssetsCache,
+  quranDataCache,
   ...defaultCache,
 ];
 
