@@ -38,7 +38,10 @@ import {
 } from '@/services/reciters/capabilities';
 import { Reciter } from '@/types';
 import { cn, generateFavId } from '@/utils';
-import { getRiwayaKeyFromValue } from '@/utils/get-riwaya-from-mushaf';
+import {
+  formatRecitationStyle,
+  formatRiwayaWithTariq,
+} from '@/utils/recitation-meta';
 
 import ReciterFilters from './reciter-filters';
 import Sheet from './sheet';
@@ -453,6 +456,14 @@ export default function RecitersList({ isOpen, setIsOpen }: Props) {
             const isFavorite = favoriteReciters.includes(favId);
             const current = selectedFavId === favId;
 
+            const sourceLabel = formatMessage({
+              id: SOURCE_LABEL_IDS[reciter.source],
+            });
+            const styleLabel = formatRecitationStyle(
+              reciter.moshaf.style,
+              formatMessage
+            );
+
             return (
               <li key={favId} className="border-b border-border">
                 <div className="flex w-full min-w-0 items-center">
@@ -475,16 +486,14 @@ export default function RecitersList({ isOpen, setIsOpen }: Props) {
                         >
                           {reciter.name}
                         </span>
-                        <span className="shrink-0 text-[16px] text-ink-muted">
-                          {formatMessage({
-                            id: `riwaya.${getRiwayaKeyFromValue(reciter.moshaf.riwaya)}`,
-                          })}
+                        <span className="max-w-[52%] shrink-0 truncate whitespace-nowrap text-[16px] text-ink-muted">
+                          {formatRiwayaWithTariq(reciter.moshaf, formatMessage)}
                         </span>
                       </span>
                       <span className="mt-0.5 block min-w-0 truncate whitespace-nowrap text-[13px] text-muted">
-                        {formatMessage({
-                          id: SOURCE_LABEL_IDS[reciter.source],
-                        })}
+                        {styleLabel
+                          ? `${sourceLabel} · ${styleLabel}`
+                          : sourceLabel}
                       </span>
                     </span>
                     <span className="flex w-12 shrink-0 flex-col items-end gap-1 text-xs leading-none text-muted">

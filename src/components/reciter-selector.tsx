@@ -16,7 +16,10 @@ import {
 } from '@/jotai/atom';
 import type { Reciter } from '@/types';
 import { generateFavId } from '@/utils';
-import { getRiwayaKeyFromValue } from '@/utils/get-riwaya-from-mushaf';
+import {
+  formatRecitationStyle,
+  formatRiwayaWithTariq,
+} from '@/utils/recitation-meta';
 import { useShareReciter } from '@/utils/share';
 
 import ReciterSelectorDialog from './reciter-selector-dialog';
@@ -77,17 +80,22 @@ export default function ReciterSelector({ initialReciter }: Props) {
       defaultMessage: 'Select A Reciter',
     });
 
-  const moshafName =
-    displayedReciter?.moshaf?.name ??
-    formatMessage({
-      id: 'reciter.selectHint',
-      defaultMessage: 'Choose a reciter to start listening',
-    });
+  const rawMoshafName = displayedReciter?.moshaf?.name;
+  const styleLabel = displayedReciter
+    ? formatRecitationStyle(displayedReciter.moshaf.style, formatMessage)
+    : null;
+  const moshafName = rawMoshafName
+    ? styleLabel &&
+      !rawMoshafName.toLowerCase().includes(styleLabel.toLowerCase())
+      ? `${rawMoshafName} · ${styleLabel}`
+      : rawMoshafName
+    : formatMessage({
+        id: 'reciter.selectHint',
+        defaultMessage: 'Choose a reciter to start listening',
+      });
 
-  const riwayaName = displayedReciter?.moshaf?.riwaya
-    ? formatMessage({
-        id: `riwaya.${getRiwayaKeyFromValue(displayedReciter.moshaf.riwaya)}`,
-      })
+  const riwayaName = displayedReciter?.moshaf
+    ? formatRiwayaWithTariq(displayedReciter.moshaf, formatMessage)
     : null;
 
   const favId = displayedReciter ? generateFavId(displayedReciter) : null;
