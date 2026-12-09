@@ -395,6 +395,11 @@ private fun WatchCompanionScreen(
     val phoneTrack = phoneState?.optJSONObject("track")
     val phoneStatus = phoneState?.optString("playback").orEmpty()
     val phoneHasTrack = phoneTrack != null && !phoneTrack.isNull("surahName")
+    val phoneLabel = when (phoneStatus) {
+        "playing" -> "PLAYING ON PHONE"
+        "paused" -> "PAUSED ON PHONE"
+        else -> "PHONE PLAYBACK"
+    }
 
     Column(
         modifier = Modifier
@@ -423,7 +428,7 @@ private fun WatchCompanionScreen(
                 }
                 if (phoneHasTrack) {
                     WatchPanel(onClick = { onNavigate(WatchPage.REMOTE) }) {
-                        Eyebrow("PLAYING ON PHONE")
+                        Eyebrow(phoneLabel)
                         Text(
                             phoneTrack?.optString("surahName").orEmpty(),
                             style = MaterialTheme.typography.titleSmall,
@@ -580,7 +585,7 @@ private fun WatchCompanionScreen(
             }
             WatchPage.REMOTE -> {
                 BackLink("HOME") { onNavigate(WatchPage.HOME) }
-                Eyebrow(if (phoneHasTrack) "PLAYING ON PHONE" else "PHONE PLAYBACK")
+                Eyebrow(phoneLabel)
                 remoteFailure?.let { failure ->
                     Text(failure, color = palette.error, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
                 }
