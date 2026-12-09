@@ -22,10 +22,13 @@ import {
   DATA_VERSION,
   EXPECTED,
   EXPECTED_LAYOUT,
+  EXPECTED_WARSH_LAYOUT,
   LAYOUT,
   LAYOUT_OUTPUT_DIR,
   OUTPUT_DIR,
   SOURCES,
+  WARSH_LAYOUT,
+  WARSH_LAYOUT_OUTPUT_DIR,
 } from './sources.mjs';
 
 const sha256 = (value) => createHash('sha256').update(value).digest('hex');
@@ -111,27 +114,32 @@ const parseTajweed = (buffer) => {
 };
 
 const LAYOUT_MANIFEST = join(dirname(LAYOUT_OUTPUT_DIR), 'manifest.json');
+const WARSH_LAYOUT_MANIFEST = join(
+  dirname(WARSH_LAYOUT_OUTPUT_DIR),
+  'manifest.json'
+);
 
 /**
- * Read the pinned printed-line source and build one compact file per surah.
+ * Read a pinned printed-line source and build one compact file per surah.
  * No printed line mixes two surahs, so every line belongs to exactly one file.
+ * Used for the Hafs layout (Quran Foundation) and the Warsh layout (KFGQPC).
  */
-const buildLayout = async () => {
-  const buffer = await readFile(LAYOUT.path);
+const buildLayout = async ({ layout, expected, fetchCommand, describe }) => {
+  const buffer = await readFile(layout.path);
   const digest = sha256(buffer);
-  if (digest !== LAYOUT.sha256) {
+  if (digest !== layout.sha256) {
     fail(
-      `${LAYOUT.id}: ${LAYOUT.path} does not match the pinned hash\n` +
-        `  expected ${LAYOUT.sha256}\n  received ${digest}\n` +
-        `  run: yarn data:fetch:layout`
+      `${layout.id}: ${layout.path} does not match the pinned hash\n` +
+        `  expected ${layout.sha256}\n  received ${digest}\n` +
+        `  run: ${fetchCommand}`
     );
   }
 
   const source = JSON.parse(buffer.toString('utf8'));
   const pages = source.pages;
-  if (!Array.isArray(pages) || pages.length !== EXPECTED_LAYOUT.pages) {
+  if (!Array.isArray(pages) || pages.length !== expected.pages) {
     fail(
-      `layout pages: expected ${EXPECTED_LAYOUT.pages}, got ${pages?.length}`
+      `${layout.id} pages: expected ${expected.pages}, got ${pages?.length}`
     );
   }
 
@@ -180,15 +188,15 @@ const buildLayout = async () => {
   }
 
   const checks = [
-    ['lines', lines, EXPECTED_LAYOUT.lines],
-    ['ayahs', seenAyahs.size, EXPECTED_LAYOUT.ayahs],
-    ['words', words, EXPECTED_LAYOUT.words],
-    ['markers', markers, EXPECTED_LAYOUT.markers],
+    ['lines', lines, expected.lines],
+    ['ayahs', seenAyahs.size, expected.ayahs],
+    ['words', words, expected.words],
+    ['markers', markers, expected.markers],
     ['surahs', bySurah.size, 114],
   ];
-  for (const [label, actual, expected] of checks) {
-    if (actual !== expected)
-      fail(`layout ${label}: expected ${expected}, got ${actual}`);
+  for (const [label, actual, want] of checks) {
+    if (actual !== want)
+      fail(`${layout.id} ${label}: expected ${want}, got ${actual}`);
   }
 
   const payloads = new Map();
@@ -221,8 +229,8 @@ const buildLayout = async () => {
 
   const manifest = {
     schema: 1,
-    sourceSha256: LAYOUT.sha256,
-    api: LAYOUT.api,
+    sourceSha256: layout.sha256,
+    ...describe,
     totals: {
       pages: pages.length,
       lines,
@@ -320,16 +328,41 @@ const main = async () => {
   }
 
   const warsh = await buildWarsh();
-  const layout = await buildLayout();
+  const layout = await buildLayout({
+    layout: LAYOUT,
+    expected: EXPECTED_LAYOUT,
+    fetchCommand: 'yarn data:fetch:layout',
+    describe: { api: LAYOUT.api },
+  });
+  const warshLayout = await buildLayout({
+    layout: WARSH_LAYOUT,
+    expected: EXPECTED_WARSH_LAYOUT,
+    fetchCommand: 'yarn data:fetch:warsh-layout',
+    describe: {
+      source: {
+        zipUrl: WARSH_LAYOUT.zipUrl,
+        zipSha256: WARSH_LAYOUT.zipSha256,
+        docxMember: WARSH_LAYOUT.docxMember,
+        docxSha256: WARSH_LAYOUT.docxSha256,
+      },
+    },
+  });
+
+  // Both layouts are fully built and checked before anything is removed.
   await rm(dirname(LAYOUT_OUTPUT_DIR), { recursive: true, force: true });
-  await mkdir(LAYOUT_OUTPUT_DIR, { recursive: true });
-  for (const [surah, payload] of layout.payloads) {
-    await writeFile(join(LAYOUT_OUTPUT_DIR, `${surah}.json`), payload);
+  for (const [outputDirectory, manifestPath, built] of [
+    [LAYOUT_OUTPUT_DIR, LAYOUT_MANIFEST, layout],
+    [WARSH_LAYOUT_OUTPUT_DIR, WARSH_LAYOUT_MANIFEST, warshLayout],
+  ]) {
+    await mkdir(outputDirectory, { recursive: true });
+    for (const [surah, payload] of built.payloads) {
+      await writeFile(join(outputDirectory, `${surah}.json`), payload);
+    }
+    await writeFile(
+      manifestPath,
+      `${JSON.stringify(built.manifest, null, 2)}\n`
+    );
   }
-  await writeFile(
-    LAYOUT_MANIFEST,
-    `${JSON.stringify(layout.manifest, null, 2)}\n`
-  );
 
   const manifest = {
     schema: 1,
@@ -375,6 +408,12 @@ const main = async () => {
       `${layout.manifest.totals.words} words, ` +
       `${layout.manifest.totals.markers} markers across ` +
       `${layout.manifest.files.length} files`
+  );
+  console.log(
+    `built Warsh ${warshLayout.manifest.totals.lines} printed lines, ` +
+      `${warshLayout.manifest.totals.words} words, ` +
+      `${warshLayout.manifest.totals.markers} markers across ` +
+      `${warshLayout.manifest.files.length} files`
   );
   console.log(
     `built Warsh ${warsh.manifest.totals.verses} verses, ` +

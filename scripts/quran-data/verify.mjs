@@ -15,10 +15,14 @@ import {
   EXPECTED,
   EXPECTED_LAYOUT,
   EXPECTED_WARSH,
+  EXPECTED_WARSH_LAYOUT,
+  LAYOUT,
   LAYOUT_OUTPUT_DIR,
   OUTPUT_DIR,
   WARSH_EULA,
   WARSH_FONT,
+  WARSH_LAYOUT,
+  WARSH_LAYOUT_OUTPUT_DIR,
   WARSH_OUTPUT_DIR,
   WARSH_TAJWEED,
   WARSH_TEXT,
@@ -151,87 +155,102 @@ check('special ayat seen', seenSpecial.size, special.size);
 check('manifest ayahs', manifest.totals.ayahs, ayahs);
 check('manifest words', manifest.totals.words, words);
 
-/* Printed mushaf lines, generated from the pinned layout source. */
-const layoutManifest = JSON.parse(
-  await readFile(join(dirname(LAYOUT_OUTPUT_DIR), 'manifest.json'), 'utf8')
-);
-const seenLineWords = new Set();
-const seenLineMarkers = new Set();
-let layoutLines = 0;
-let layoutWords = 0;
-let layoutMarkers = 0;
+/** Verify one committed 114-surah mushaf layout bundle against its corpus counts. */
+const verifyLayout = async ({
+  label,
+  outputDir,
+  expected,
+  sourceSha256,
+  countsByAyah,
+}) => {
+  const layoutManifest = JSON.parse(
+    await readFile(join(dirname(outputDir), 'manifest.json'), 'utf8')
+  );
+  const seenLineWords = new Set();
+  const seenLineMarkers = new Set();
+  let lines = 0;
+  let words = 0;
+  let markers = 0;
 
-check('layout schema', layoutManifest.schema, 1);
-check(
-  'layout source digest',
-  /^[a-f0-9]{64}$/.test(layoutManifest.sourceSha256) ? 1 : 0,
-  1
-);
-check('layout files', layoutManifest.files.length, 114);
-check('layout total pages', layoutManifest.totals.pages, EXPECTED_LAYOUT.pages);
-check('layout total lines', layoutManifest.totals.lines, EXPECTED_LAYOUT.lines);
-check('layout total ayahs', layoutManifest.totals.ayahs, EXPECTED_LAYOUT.ayahs);
-check('layout total words', layoutManifest.totals.words, EXPECTED_LAYOUT.words);
-check(
-  'layout total markers',
-  layoutManifest.totals.markers,
-  EXPECTED_LAYOUT.markers
-);
+  check(`${label} schema`, layoutManifest.schema, 1);
+  check(`${label} source digest`, layoutManifest.sourceSha256, sourceSha256);
+  check(`${label} files`, layoutManifest.files.length, 114);
+  check(`${label} total pages`, layoutManifest.totals.pages, expected.pages);
+  check(`${label} total lines`, layoutManifest.totals.lines, expected.lines);
+  check(`${label} total ayahs`, layoutManifest.totals.ayahs, expected.ayahs);
+  check(`${label} total words`, layoutManifest.totals.words, expected.words);
+  check(
+    `${label} total markers`,
+    layoutManifest.totals.markers,
+    expected.markers
+  );
 
-for (const file of layoutManifest.files) {
-  const payload = await readFile(join(LAYOUT_OUTPUT_DIR, `${file.surah}.json`));
-  check(`layout file ${file.surah} digest`, sha256(payload), file.sha256);
+  for (const file of layoutManifest.files) {
+    const payload = await readFile(join(outputDir, `${file.surah}.json`));
+    check(`${label} file ${file.surah} digest`, sha256(payload), file.sha256);
 
-  const data = JSON.parse(payload.toString('utf8'));
-  check(`layout file ${file.surah} surah`, data.surah, file.surah);
-  check(`layout file ${file.surah} lines`, data.lines.length, file.lines);
+    const data = JSON.parse(payload.toString('utf8'));
+    check(`${label} file ${file.surah} surah`, data.surah, file.surah);
+    check(`${label} file ${file.surah} lines`, data.lines.length, file.lines);
 
-  let fileWords = 0;
-  let fileMarkers = 0;
+    let fileWords = 0;
+    let fileMarkers = 0;
 
-  for (const line of data.lines) {
-    layoutLines++;
-    for (const [ayah, ordinal] of line.words) {
-      const key = `${file.surah}:${ayah}`;
-      const counts = ayahCounts.get(key);
-      if (!counts) {
-        failures.push(`layout line for ${key}: unknown ayah`);
-        continue;
-      }
-
-      if (ordinal === 0) {
-        fileMarkers++;
-        if (seenLineMarkers.has(key)) {
-          failures.push(`layout ${key}: duplicate marker`);
+    for (const line of data.lines) {
+      lines++;
+      for (const [ayah, ordinal] of line.words) {
+        const key = `${file.surah}:${ayah}`;
+        const counts = countsByAyah.get(key);
+        if (!counts) {
+          failures.push(`${label} line for ${key}: unknown ayah`);
+          continue;
         }
-        seenLineMarkers.add(key);
-      } else {
-        fileWords++;
-        const wordKey = `${key}:${ordinal}`;
-        if (seenLineWords.has(wordKey)) {
-          failures.push(`layout ${wordKey}: duplicate word`);
-        }
-        seenLineWords.add(wordKey);
-        if (ordinal < 1 || ordinal > counts.w - counts.b) {
-          failures.push(
-            `layout ${wordKey}: ordinal outside 1..${counts.w - counts.b}`
-          );
+
+        if (ordinal === 0) {
+          fileMarkers++;
+          if (seenLineMarkers.has(key)) {
+            failures.push(`${label} ${key}: duplicate marker`);
+          }
+          seenLineMarkers.add(key);
+        } else {
+          fileWords++;
+          const wordKey = `${key}:${ordinal}`;
+          if (seenLineWords.has(wordKey)) {
+            failures.push(`${label} ${wordKey}: duplicate word`);
+          }
+          seenLineWords.add(wordKey);
+          if (ordinal < 1 || ordinal > counts.w - counts.b) {
+            failures.push(
+              `${label} ${wordKey}: ordinal outside 1..${counts.w - counts.b}`
+            );
+          }
         }
       }
     }
+
+    check(`${label} file ${file.surah} words`, fileWords, file.words);
+    check(`${label} file ${file.surah} markers`, fileMarkers, file.markers);
+    words += fileWords;
+    markers += fileMarkers;
   }
 
-  check(`layout file ${file.surah} words`, fileWords, file.words);
-  check(`layout file ${file.surah} markers`, fileMarkers, file.markers);
-  layoutWords += fileWords;
-  layoutMarkers += fileMarkers;
-}
+  check(`${label} lines`, lines, expected.lines);
+  check(`${label} words`, words, expected.words);
+  check(`${label} markers`, markers, expected.markers);
+  check(`${label} word refs`, seenLineWords.size, expected.words);
+  check(`${label} marker refs`, seenLineMarkers.size, expected.markers);
 
-check('layout lines', layoutLines, EXPECTED_LAYOUT.lines);
-check('layout words', layoutWords, EXPECTED_LAYOUT.words);
-check('layout markers', layoutMarkers, EXPECTED_LAYOUT.markers);
-check('layout word refs', seenLineWords.size, EXPECTED_LAYOUT.words);
-check('layout marker refs', seenLineMarkers.size, EXPECTED_LAYOUT.markers);
+  return { lines, words, markers, files: layoutManifest.files.length };
+};
+
+/* Printed mushaf lines, generated from the pinned Hafs layout source. */
+const hafsLayout = await verifyLayout({
+  label: 'layout',
+  outputDir: LAYOUT_OUTPUT_DIR,
+  expected: EXPECTED_LAYOUT,
+  sourceSha256: LAYOUT.sha256,
+  countsByAyah: ayahCounts,
+});
 
 /* Warsh text bundle, ayah map and the committed Warsh face. */
 const warshManifest = JSON.parse(
@@ -268,6 +287,7 @@ check('warsh basmala words', warshManifest.totals.basmalaWords, 0);
 
 const warshAllowedRules = new Set(EXPECTED_WARSH.allowedRules);
 const warshCorpus = [];
+const warshAyahCounts = new Map();
 let warshVerses = 0;
 let warshWords = 0;
 let warshAnnotatedVerses = 0;
@@ -280,7 +300,8 @@ for (const file of warshManifest.files) {
   const data = JSON.parse(payload.toString('utf8'));
   check(`warsh file ${file.surah} surah`, data.surah, file.surah);
   check(`warsh file ${file.surah} verses`, data.ayahs.length, file.ayahs);
-  for (const ayah of data.ayahs) {
+  for (const [index, ayah] of data.ayahs.entries()) {
+    warshAyahCounts.set(`${file.surah}:${index + 1}`, { w: ayah.w, b: ayah.b });
     check(`warsh ${file.surah}: b`, ayah.b, 0);
     check(`warsh ${file.surah}: w`, ayah.w, wordSpans(ayah.t).length);
     if (ayah.r.length > 0) warshAnnotatedVerses++;
@@ -410,6 +431,14 @@ if (uncovered.length > 0) {
   );
 }
 
+const warshLayout = await verifyLayout({
+  label: 'warsh layout',
+  outputDir: WARSH_LAYOUT_OUTPUT_DIR,
+  expected: EXPECTED_WARSH_LAYOUT,
+  sourceSha256: WARSH_LAYOUT.sha256,
+  countsByAyah: warshAyahCounts,
+});
+
 if (failures.length > 0) {
   console.error(`verify failed with ${failures.length} problem(s):`);
   for (const failure of failures.slice(0, 20)) console.error(`  ${failure}`);
@@ -421,11 +450,15 @@ console.log(
     `${surahsWithBasmala} surahs with a prefix, ${manifest.files.length} files`
 );
 console.log(
-  `ok: ${layoutLines} printed lines, ${layoutWords} word refs, ` +
-    `${layoutMarkers} markers, ${layoutManifest.files.length} files`
+  `ok: ${hafsLayout.lines} printed lines, ${hafsLayout.words} word refs, ` +
+    `${hafsLayout.markers} markers, ${hafsLayout.files} files`
 );
 console.log(
   `ok: Warsh ${warshVerses} verses, ${warshWords} words, ` +
     `${warshAnnotations} tajweed annotations across ${warshAnnotatedVerses} verses, ` +
     `${warshManifest.totals.mapKeys} map keys, ${used.size} font codepoints covered`
+);
+console.log(
+  `ok: Warsh ${warshLayout.lines} printed lines, ${warshLayout.words} word refs, ` +
+    `${warshLayout.markers} markers, ${warshLayout.files} files`
 );
