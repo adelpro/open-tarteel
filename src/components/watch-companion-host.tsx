@@ -10,6 +10,7 @@ import { useOfflineDownload } from '@/hooks/use-offline-download';
 // path drops those commands and the watch waits with no reply.
 import {
   canTransferToWatch,
+  publishWatchTheme,
   syncWatchLibrary,
 } from '@/services/watch-companions/native-download-bridge';
 
@@ -22,6 +23,8 @@ export default function WatchCompanionHost({ locale }: { locale: Language }) {
     const syncLibrary = () => {
       if (canTransferToWatch()) {
         void syncWatchLibrary(locale);
+        // The watch needs the theme as soon as the host answers.
+        publishWatchTheme();
       }
     };
     window.addEventListener('open-tarteel-native-ready', syncLibrary);
@@ -29,6 +32,17 @@ export default function WatchCompanionHost({ locale }: { locale: Language }) {
     return () =>
       window.removeEventListener('open-tarteel-native-ready', syncLibrary);
   }, [hydrated, locale, records]);
+
+  // Mirror palette and light/dark changes to the watch while the app is open.
+  useEffect(() => {
+    const root = document.documentElement;
+    const observer = new MutationObserver(() => publishWatchTheme());
+    observer.observe(root, {
+      attributes: true,
+      attributeFilter: ['data-theme', 'class'],
+    });
+    return () => observer.disconnect();
+  }, []);
 
   return null;
 }

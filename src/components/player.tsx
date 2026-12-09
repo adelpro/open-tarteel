@@ -23,7 +23,10 @@ import {
 } from '@/jotai/atom';
 import { followAlongBlockReason } from '@/services/reciters/capabilities';
 import { isFollowAlongEnabled } from '@/services/reciters/flags';
-import { acknowledgeWatchCommand } from '@/services/watch-companions/native-download-bridge';
+import {
+  acknowledgeWatchCommand,
+  publishWatchPlaybackState,
+} from '@/services/watch-companions/native-download-bridge';
 import type { WatchCommand } from '@/services/watch-companions/protocol-v1';
 import { Playlist } from '@/types';
 import { cn } from '@/utils';
@@ -295,6 +298,71 @@ export default function Player({ playlist, initialTrackIndex = 0 }: Props) {
     currentTrackRef.current = currentTrack;
   }, [currentTrack]);
 
+  // One builder for the watch: command replies and the live push must agree.
+  const buildPlaybackState = useCallback(
+    (trackIndex: number | undefined = currentTrackRef.current) => {
+      const audio = audioRef.current;
+      const item = typeof trackIndex === 'number' ? playlist[trackIndex] : null;
+      const surah = item ? SURAHS[Number(item.surahId) - 1] : undefined;
+      return {
+        playback: audio
+          ? audio.error
+            ? ('error' as const)
+            : audio.readyState < HTMLMediaElement.HAVE_METADATA
+              ? ('loading' as const)
+              : audio.paused
+                ? ('paused' as const)
+                : ('playing' as const)
+          : ('idle' as const),
+        source: 'phone' as const,
+        track:
+          selectedReciter && item && surah
+            ? {
+                reciterId: selectedReciter.id,
+                moshafId: selectedReciter.moshaf.id,
+                surahId: item.surahId,
+                surahName: surah.englishName,
+                reciterName: selectedReciter.name,
+                hasTimings:
+                  item.hasTimings ?? selectedReciter.moshaf.hasTimings ?? false,
+              }
+            : null,
+        positionSeconds:
+          audio && Number.isFinite(audio.currentTime)
+            ? Math.floor(audio.currentTime)
+            : null,
+        durationSeconds:
+          audio && Number.isFinite(audio.duration) ? audio.duration : null,
+      };
+    },
+    [playlist, selectedReciter]
+  );
+
+  // Mirror every phone playback change to the watch. Without this push the
+  // watch only learned the phone state from a command reply.
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    const publish = () => publishWatchPlaybackState(buildPlaybackState());
+    publish();
+    const audioEvents = [
+      'play',
+      'playing',
+      'pause',
+      'ended',
+      'seeked',
+      'loadedmetadata',
+      'emptied',
+      'error',
+    ] as const;
+    for (const name of audioEvents) audio.addEventListener(name, publish);
+    return () => {
+      for (const name of audioEvents) {
+        audio.removeEventListener(name, publish);
+      }
+    };
+  }, [buildPlaybackState, currentTrack, audioElement]);
+
   useEffect(() => {
     const handleRemotePlaybackCommand = (event: Event) => {
       const command = (event as CustomEvent<WatchCommand>).detail;
@@ -308,42 +376,9 @@ export default function Player({ playlist, initialTrackIndex = 0 }: Props) {
         reason?: 'unavailable' | 'invalid-position',
         trackIndex: number | undefined = currentTrackRef.current
       ) => {
-        const item =
-          typeof trackIndex === 'number' ? playlist[trackIndex] : null;
-        const surah = item ? SURAHS[Number(item.surahId) - 1] : undefined;
-        const state = {
-          playback: audio
-            ? audio.error
-              ? ('error' as const)
-              : audio.readyState < HTMLMediaElement.HAVE_METADATA
-                ? ('loading' as const)
-                : audio.paused
-                  ? ('paused' as const)
-                  : ('playing' as const)
-            : ('idle' as const),
-          source: 'phone' as const,
-          track:
-            selectedReciter && item && surah
-              ? {
-                  reciterId: selectedReciter.id,
-                  moshafId: selectedReciter.moshaf.id,
-                  surahId: item.surahId,
-                  surahName: surah.englishName,
-                  reciterName: selectedReciter.name,
-                  hasTimings:
-                    item.hasTimings ??
-                    selectedReciter.moshaf.hasTimings ??
-                    false,
-                }
-              : null,
-          positionSeconds:
-            audio && Number.isFinite(audio.currentTime)
-              ? audio.currentTime
-              : null,
-          durationSeconds:
-            audio && Number.isFinite(audio.duration) ? audio.duration : null,
-        };
+        const state = buildPlaybackState(trackIndex);
         void acknowledgeWatchCommand(command, state, result, reason);
+        publishWatchPlaybackState(state);
       };
 
       if (!audio) {
@@ -408,11 +443,10 @@ export default function Player({ playlist, initialTrackIndex = 0 }: Props) {
         handleRemotePlaybackCommand
       );
   }, [
+    buildPlaybackState,
     getNextTrackIndex,
     getPreviousTrackIndex,
-    playlist,
     selectTrack,
-    selectedReciter,
   ]);
 
   const handleTrackEnded = () => {

@@ -21,7 +21,11 @@ private const val TRANSFER_PATH_PREFIX = "/watch-companions/v1/transfers/"
 private const val LIBRARY_PATH_PREFIX = "/watch-companions/v1/library/"
 private const val ACK_PATH = "/watch-companions/v1/ack"
 private const val PROGRESS_PATH = "/watch-companions/v1/transfer-progress"
+private const val STATE_PATH = "/watch-companions/v1/state"
+private const val THEME_PATH = "/watch-companions/v1/theme"
 private const val PROGRESS_PREFERENCES = "watch-transfer-progress"
+private const val STATE_PREFERENCES = "watch-playback-state"
+private const val THEME_PREFERENCES = "watch-theme"
 private const val LIBRARY_DIRECTORY = "watch-library"
 private const val MIN_FREE_BYTES = 64L * 1024L * 1024L
 private const val MAX_TRACK_BYTES = 2L * 1024L * 1024L * 1024L
@@ -59,7 +63,81 @@ class WearSyncService : WearableListenerService() {
         when (messageEvent.path) {
             ACK_PATH -> storeAcknowledgement(messageEvent)
             PROGRESS_PATH -> storeTransferProgress(messageEvent)
+            STATE_PATH -> storePlaybackState(messageEvent)
+            THEME_PATH -> storeTheme(messageEvent)
         }
+    }
+
+    /** Keeps the phone theme so the watch draws the same palette. */
+    private fun storeTheme(messageEvent: MessageEvent) {
+        val theme = runCatching {
+            JSONObject(messageEvent.data.toString(Charsets.UTF_8))
+        }.getOrNull() ?: return
+        val allowed = setOf("version", "type", "palette", "dark", "sentAt")
+        val keys = theme.keys()
+        while (keys.hasNext()) if (keys.next() !in allowed) return
+        if (theme.optInt("version") != 1 ||
+            theme.optString("type") != "theme" ||
+            theme.optString("palette") !in setOf("warm", "classic", "night") ||
+            theme.opt("dark") !is Boolean
+        ) {
+            Log.w("TarteelWear", "Rejected phone theme")
+            return
+        }
+        getSharedPreferences(THEME_PREFERENCES, 0).edit()
+            .putString("latest", theme.toString())
+            .apply()
+        Log.i(
+            "TarteelWear",
+            "Phone theme: ${theme.optString("palette")} dark=${theme.optBoolean("dark")}",
+        )
+    }
+
+    /** Keeps the last phone playback state so the watch mirrors the phone. */
+    private fun storePlaybackState(messageEvent: MessageEvent) {
+        val state = runCatching {
+            JSONObject(messageEvent.data.toString(Charsets.UTF_8))
+        }.getOrNull() ?: return
+        if (!isValidPlaybackState(state)) {
+            Log.w("TarteelWear", "Rejected phone playback state")
+            return
+        }
+        getSharedPreferences(STATE_PREFERENCES, 0).edit()
+            .putString("latest", state.toString())
+            .apply()
+        Log.i("TarteelWear", "Phone playback state: ${state.optString("playback")}")
+    }
+
+    private fun isValidPlaybackState(state: JSONObject): Boolean {
+        if (!hasOnlyKeys(
+                state,
+                setOf(
+                    "version",
+                    "type",
+                    "sessionId",
+                    "sequence",
+                    "sentAt",
+                    "playback",
+                    "source",
+                    "track",
+                    "positionSeconds",
+                    "durationSeconds",
+                ),
+            )
+        ) return false
+        val track = state.opt("track")
+        return state.optInt("version") == 1 &&
+            state.optString("type") == "state" &&
+            UUID_PATTERN.matches(state.optString("sessionId")) &&
+            state.opt("sequence") is Number &&
+            DATE_TIME_PATTERN.matches(state.optString("sentAt")) &&
+            state.optString("playback") in setOf("idle", "loading", "playing", "paused", "error") &&
+            state.optString("source") in setOf("phone", "watch") &&
+            (track == null || track == JSONObject.NULL || isValidTrack(track as? JSONObject ?: JSONObject())) &&
+            (state.opt("positionSeconds") !is Number ||
+                (state.opt("positionSeconds") as Number).toDouble().let { it >= 0 && it.isFinite() }) &&
+            (state.opt("durationSeconds") !is Number ||
+                (state.opt("durationSeconds") as Number).toDouble().let { it >= 0 && it.isFinite() })
     }
 
     /** Keeps the newest send progress per track so the screen can draw it. */

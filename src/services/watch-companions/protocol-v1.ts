@@ -42,6 +42,17 @@ export type WatchLibrarySnapshot = {
   tracks: WatchLibraryItem[];
 };
 
+export type WatchPalette = 'warm' | 'classic' | 'night';
+
+/** Theme the phone uses, so the watch can render the same palette. */
+export type WatchThemeMessage = {
+  version: 1;
+  type: 'theme';
+  palette: WatchPalette;
+  dark: boolean;
+  sentAt: string;
+};
+
 export type WatchCommand = {
   version: 1;
   type: 'command';
@@ -73,6 +84,7 @@ export type WatchAcknowledgement = {
 export type WatchMessage =
   | WatchPlaybackState
   | WatchLibrarySnapshot
+  | WatchThemeMessage
   | WatchCommand
   | WatchAcknowledgement;
 
@@ -231,6 +243,18 @@ function isLibrary(value: unknown): value is WatchLibrarySnapshot {
   );
 }
 
+function isTheme(value: unknown): value is WatchThemeMessage {
+  if (!isRecord(value)) return false;
+  return (
+    hasOnlyKeys(value, ['version', 'type', 'palette', 'dark', 'sentAt']) &&
+    value.version === 1 &&
+    value.type === 'theme' &&
+    ['warm', 'classic', 'night'].includes(value.palette as string) &&
+    typeof value.dark === 'boolean' &&
+    isDateTime(value.sentAt)
+  );
+}
+
 function isCommand(value: unknown): value is WatchCommand {
   if (!isRecord(value)) return false;
   const action = value.action;
@@ -308,6 +332,8 @@ export function isWatchMessage(value: unknown): value is WatchMessage {
       return isPlaybackState(value);
     case 'library':
       return isLibrary(value);
+    case 'theme':
+      return isTheme(value);
     case 'command':
       return isCommand(value);
     case 'ack':

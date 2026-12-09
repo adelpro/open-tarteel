@@ -7,7 +7,8 @@
     { "$ref": "#/$defs/state" },
     { "$ref": "#/$defs/library" },
     { "$ref": "#/$defs/command" },
-    { "$ref": "#/$defs/acknowledgement" }
+    { "$ref": "#/$defs/acknowledgement" },
+    { "$ref": "#/$defs/theme" }
   ],
   "$defs": {
     "track": {
@@ -163,6 +164,19 @@
           "else": { "not": { "required": ["trackId"] } }
         }
       ]
+    },
+    "theme": {
+      "type": "object",
+      "description": "Palette and mode chosen on the phone; the watch renders the same colours.",
+      "additionalProperties": false,
+      "required": ["version", "type", "palette", "dark", "sentAt"],
+      "properties": {
+        "version": { "const": 1 },
+        "type": { "const": "theme" },
+        "palette": { "enum": ["warm", "classic", "night"] },
+        "dark": { "type": "boolean" },
+        "sentAt": { "type": "string", "format": "date-time" }
+      }
     },
     "acknowledgement": {
       "type": "object",

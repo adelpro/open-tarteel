@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.CircularProgressIndicator
+import androidx.wear.compose.material3.ColorScheme
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import com.google.android.gms.tasks.Tasks
@@ -87,6 +88,9 @@ class WatchCompanionActivity : ComponentActivity() {
     private var lastRemoteCommandId: String? = null
     private var remoteFailure by mutableStateOf<String?>(null)
     private var lastAck by mutableStateOf<JSONObject?>(null)
+    private var phoneState by mutableStateOf<JSONObject?>(null)
+    private var themePalette by mutableStateOf("warm")
+    private var themeDark by mutableStateOf(false)
     private var loading by mutableStateOf(true)
     private val refresh = object : Runnable {
         override fun run() {
@@ -99,39 +103,8 @@ class WatchCompanionActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            val colors = MaterialTheme.colorScheme.copy(
-                primary = Color(0xFF0C6B53),
-                primaryDim = Color(0xFF084B3D),
-                primaryContainer = Color(0xFFDCEBE3),
-                onPrimary = Color.White,
-                onPrimaryContainer = Color(0xFF1A1813),
-                secondary = Color(0xFF8A6420),
-                secondaryDim = Color(0xFF6C4D16),
-                secondaryContainer = Color(0xFFF0E2C5),
-                onSecondary = Color.White,
-                onSecondaryContainer = Color(0xFF1A1813),
-                tertiary = Color(0xFF0EA5E9),
-                tertiaryDim = Color(0xFF0278AC),
-                tertiaryContainer = Color(0xFFD8F0FA),
-                onTertiary = Color.White,
-                onTertiaryContainer = Color(0xFF18181B),
-                surfaceContainerLow = Color(0xFFEFEADD),
-                surfaceContainer = Color(0xFFFFFCF6),
-                surfaceContainerHigh = Color.White,
-                onSurfaceVariant = Color(0xFF6A6558),
-                outline = Color(0xFF8A8477),
-                outlineVariant = Color(0xFFE3DCCB),
-                background = Color(0xFFF6F2E9),
-                onBackground = Color(0xFF1A1813),
-                onSurface = Color(0xFF1A1813),
-                error = Color(0xFFB23A2E),
-                errorDim = Color(0xFF882A23),
-                errorContainer = Color(0xFFF7DDD9),
-                onError = Color.White,
-                onErrorContainer = Color(0xFF1A1813),
-            )
             MaterialTheme(
-                colorScheme = colors,
+                colorScheme = watchColorScheme(themePalette, themeDark),
             ) {
                 WatchCompanionScreen(
                     page = page,
@@ -144,6 +117,7 @@ class WatchCompanionActivity : ComponentActivity() {
                     transferProgress = transferProgress,
                     timedOutTransfer = timedOutTransfer,
                     lastAck = lastAck,
+                    phoneState = phoneState,
                     remoteFailure = remoteFailure,
                     loading = loading,
                     onNavigate = { page = it },
@@ -181,7 +155,7 @@ class WatchCompanionActivity : ComponentActivity() {
                             }
                         }
                     },
-                    phonePlaying = lastAck?.optJSONObject("state")?.optString("playback") == "playing",
+                    phonePlaying = phoneState?.optString("playback") == "playing",
                     localPlaying = localPlaying,
                     onPause = {
                         serviceAction(WatchPlaybackService.ACTION_PAUSE)
@@ -224,6 +198,10 @@ class WatchCompanionActivity : ComponentActivity() {
         phoneLibrary = store.phoneLibrary()
         lastAck = getSharedPreferences(ACK_PREFERENCES, 0).getString("latest", null)
             ?.let { runCatching { JSONObject(it) }.getOrNull() }
+        // The phone pushes its own playback state, so the watch mirrors a play
+        // on the phone without the user opening a watch screen first.
+        phoneState = newestPhoneState()
+        readPhoneTheme()
         // Commands run on the phone without any approval step. A reply only
         // sets a short failure note; it never replaces the playback state.
         lastRemoteCommandId?.let { commandId ->
@@ -265,6 +243,31 @@ class WatchCompanionActivity : ComponentActivity() {
         transferProgress = pendingTransfer?.let { trackId -> readTransferProgress(trackId) }
         loading = false
     }
+
+    /** Theme pushed by the phone; the watch follows it instead of a fixed palette. */
+    private fun readPhoneTheme() {
+        val stored = getSharedPreferences("watch-theme", 0).getString("latest", null)
+            ?: return
+        val theme = runCatching { JSONObject(stored) }.getOrNull() ?: return
+        themePalette = theme.optString("palette").takeIf {
+            it in setOf("warm", "classic", "night")
+        } ?: "warm"
+        themeDark = theme.optBoolean("dark")
+    }
+
+    /** Newest of the pushed phone state and the state inside the last reply. */
+    private fun newestPhoneState(): JSONObject? {
+        val ackState = lastAck?.optJSONObject("state")
+        val stored = getSharedPreferences("watch-playback-state", 0)
+            .getString("latest", null)
+            ?.let { runCatching { JSONObject(it) }.getOrNull() }
+        if (stored == null) return ackState
+        if (ackState == null) return stored
+        return if (stateTimestamp(stored) >= stateTimestamp(ackState)) stored else ackState
+    }
+
+    private fun stateTimestamp(state: JSONObject): Long =
+        runCatching { Instant.parse(state.optString("sentAt")).toEpochMilli() }.getOrDefault(0L)
 
     /** Fraction of the running send, from the progress messages of the phone. */
     private fun readTransferProgress(trackId: String): Float? {
@@ -370,6 +373,7 @@ private fun WatchCompanionScreen(
     transferProgress: Float?,
     timedOutTransfer: String?,
     lastAck: JSONObject?,
+    phoneState: JSONObject?,
     remoteFailure: String?,
     phonePlaying: Boolean,
     localPlaying: Boolean,
@@ -388,7 +392,6 @@ private fun WatchCompanionScreen(
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     val palette = MaterialTheme.colorScheme
-    val phoneState = lastAck?.optJSONObject("state")
     val phoneTrack = phoneState?.optJSONObject("track")
     val phoneStatus = phoneState?.optString("playback").orEmpty()
     val phoneHasTrack = phoneTrack != null && !phoneTrack.isNull("surahName")
@@ -630,6 +633,154 @@ private fun WatchCompanionScreen(
             }
         }
     }
+}
+
+/** Colour roles of one phone palette, taken from the web design tokens. */
+private data class WatchTokens(
+    val background: Color,
+    val surface: Color,
+    val surfaceRaised: Color,
+    val surfaceSunken: Color,
+    val foreground: Color,
+    val muted: Color,
+    val border: Color,
+    val accent: Color,
+    val accentSoft: Color,
+    val onAccent: Color,
+    val mark: Color,
+    val danger: Color,
+)
+
+private val WARM_LIGHT = WatchTokens(
+    background = Color(0xFFF6F2E9),
+    surface = Color(0xFFFFFCF6),
+    surfaceRaised = Color(0xFFFFFFFF),
+    surfaceSunken = Color(0xFFEFEADD),
+    foreground = Color(0xFF1A1813),
+    muted = Color(0xFF6A6558),
+    border = Color(0xFFE3DCCB),
+    accent = Color(0xFF0C6B53),
+    accentSoft = Color(0xFFDCEBE3),
+    onAccent = Color(0xFFFFFCF6),
+    mark = Color(0xFF8A6420),
+    danger = Color(0xFFB23A2E),
+)
+
+private val WARM_DARK = WatchTokens(
+    background = Color(0xFF0B110F),
+    surface = Color(0xFF121A17),
+    surfaceRaised = Color(0xFF18231F),
+    surfaceSunken = Color(0xFF0E1512),
+    foreground = Color(0xFFEDE9DF),
+    muted = Color(0xFFA5A196),
+    border = Color(0xFF26332E),
+    accent = Color(0xFF63C9A6),
+    accentSoft = Color(0xFF14322A),
+    onAccent = Color(0xFF06211A),
+    mark = Color(0xFFD8B26B),
+    danger = Color(0xFFF08A7E),
+)
+
+private val CLASSIC_LIGHT = WatchTokens(
+    background = Color(0xFFF4F4F5),
+    surface = Color(0xFFFFFFFF),
+    surfaceRaised = Color(0xFFFFFFFF),
+    surfaceSunken = Color(0xFFECECEE),
+    foreground = Color(0xFF18181B),
+    muted = Color(0xFF71717A),
+    border = Color(0xFFE4E4E7),
+    accent = Color(0xFF0EA5E9),
+    accentSoft = Color(0xFFE0F2FE),
+    onAccent = Color(0xFFFFFFFF),
+    mark = Color(0xFFA16207),
+    danger = Color(0xFFDC2626),
+)
+
+private val CLASSIC_DARK = WatchTokens(
+    background = Color(0xFF101012),
+    surface = Color(0xFF18181B),
+    surfaceRaised = Color(0xFF222225),
+    surfaceSunken = Color(0xFF0B0B0D),
+    foreground = Color(0xFFFAFAFA),
+    muted = Color(0xFFA1A1AA),
+    border = Color(0xFF27272A),
+    accent = Color(0xFF38BDF8),
+    accentSoft = Color(0xFF0B2F42),
+    onAccent = Color(0xFF06202E),
+    mark = Color(0xFFFBBF24),
+    danger = Color(0xFFF87171),
+)
+
+private val NIGHT_LIGHT = WatchTokens(
+    background = Color(0xFFF3F4F1),
+    surface = Color(0xFFFFFFFF),
+    surfaceRaised = Color(0xFFFFFFFF),
+    surfaceSunken = Color(0xFFE9EBE6),
+    foreground = Color(0xFF16181A),
+    muted = Color(0xFF626862),
+    border = Color(0xFFE0E3DC),
+    accent = Color(0xFF0B6B52),
+    accentSoft = Color(0xFFDCEFE7),
+    onAccent = Color(0xFFF7FBF9),
+    mark = Color(0xFF7A5718),
+    danger = Color(0xFFB0342A),
+)
+
+private val NIGHT_DARK = WatchTokens(
+    background = Color(0xFF0A0D0C),
+    surface = Color(0xFF121614),
+    surfaceRaised = Color(0xFF1A201D),
+    surfaceSunken = Color(0xFF0D100F),
+    foreground = Color(0xFFF1F0EA),
+    muted = Color(0xFF9BA097),
+    border = Color(0xFF242B27),
+    accent = Color(0xFF6FE3B8),
+    accentSoft = Color(0xFF12332A),
+    onAccent = Color(0xFF04211A),
+    mark = Color(0xFFE3C27E),
+    danger = Color(0xFFEF8B80),
+)
+
+private fun watchTokens(palette: String, dark: Boolean): WatchTokens = when (palette) {
+    "classic" -> if (dark) CLASSIC_DARK else CLASSIC_LIGHT
+    "night" -> if (dark) NIGHT_DARK else NIGHT_LIGHT
+    else -> if (dark) WARM_DARK else WARM_LIGHT
+}
+
+@Composable
+private fun watchColorScheme(palette: String, dark: Boolean): ColorScheme {
+    val tokens = watchTokens(palette, dark)
+    return MaterialTheme.colorScheme.copy(
+        primary = tokens.accent,
+        primaryDim = tokens.accent,
+        primaryContainer = tokens.accentSoft,
+        onPrimary = tokens.onAccent,
+        onPrimaryContainer = tokens.foreground,
+        secondary = tokens.mark,
+        secondaryDim = tokens.mark,
+        secondaryContainer = tokens.surfaceSunken,
+        onSecondary = tokens.onAccent,
+        onSecondaryContainer = tokens.foreground,
+        tertiary = tokens.accent,
+        tertiaryDim = tokens.accent,
+        tertiaryContainer = tokens.accentSoft,
+        onTertiary = tokens.onAccent,
+        onTertiaryContainer = tokens.foreground,
+        surfaceContainerLow = tokens.surfaceSunken,
+        surfaceContainer = tokens.surface,
+        surfaceContainerHigh = tokens.surfaceRaised,
+        onSurfaceVariant = tokens.muted,
+        outline = tokens.muted,
+        outlineVariant = tokens.border,
+        background = tokens.background,
+        onBackground = tokens.foreground,
+        onSurface = tokens.foreground,
+        error = tokens.danger,
+        errorDim = tokens.danger,
+        errorContainer = tokens.surfaceSunken,
+        onError = tokens.onAccent,
+        onErrorContainer = tokens.foreground,
+    )
 }
 
 @Composable

@@ -9,7 +9,9 @@ import {
   type WatchAcknowledgement,
   type WatchCommand,
   type WatchLibrarySnapshot,
+  type WatchPalette,
   type WatchPlaybackState,
+  type WatchThemeMessage,
   type WatchTrack,
 } from './protocol-v1';
 
@@ -19,6 +21,10 @@ let nativeTransportBound = false;
 let librarySessionId: string | null = null;
 let librarySequence = 0;
 let phoneStateSequence = 0;
+let playbackStateSessionId: string | null = null;
+let playbackStateSequence = 0;
+let lastPublishedStateJson = '';
+let lastPublishedThemeKey = '';
 const completedCommands = new Map<string, WatchAcknowledgement>();
 // The WebView can receive a command before the player has mounted (page load,
 // reciter change). Hold those commands briefly instead of losing them to the
@@ -52,6 +58,8 @@ type NativeDownloadBridge = {
     totalBytes: number | null
   ): Promise<boolean>;
   publishLibrary(snapshotJson: string): Promise<boolean>;
+  publishPlaybackState(stateJson: string): Promise<boolean>;
+  publishTheme(themeJson: string): Promise<boolean>;
   sendCommandResult(ackJson: string): Promise<boolean>;
 };
 
@@ -263,6 +271,36 @@ export async function acknowledgeWatchCommand(
   if (bridge) await bridge.sendCommandResult(JSON.stringify(acknowledgement));
 }
 
+/**
+ * Push the phone's playback state so the watch mirrors the phone without the
+ * user opening a watch screen or sending a command first.
+ */
+export function publishWatchPlaybackState(
+  state: Omit<
+    WatchPlaybackState,
+    'sequence' | 'sessionId' | 'sentAt' | 'version' | 'type'
+  >
+): void {
+  const bridge = typeof window !== 'undefined' ? window.OpenTarteelWatch : null;
+  if (!bridge) return;
+  playbackStateSessionId ??= crypto.randomUUID();
+  const message: WatchPlaybackState = {
+    version: 1,
+    type: 'state',
+    sessionId: playbackStateSessionId,
+    sequence: playbackStateSequence++,
+    sentAt: new Date().toISOString(),
+    ...state,
+  };
+  const stateKey = JSON.stringify({ ...message, sequence: 0, sentAt: '' });
+  // A paused player re-renders often; do not repeat an unchanged state.
+  if (stateKey === lastPublishedStateJson) return;
+  lastPublishedStateJson = stateKey;
+  void bridge.publishPlaybackState(JSON.stringify(message)).catch(() => {
+    // A failed push must not break playback.
+  });
+}
+
 /** Stream one selected cached audio response into the native host's temporary staging file. */
 export async function stageWatchDownload(
   download: WatchDownload,
@@ -408,6 +446,10 @@ function createNativeDownloadBridge(): NativeDownloadBridge {
       }),
     publishLibrary: (snapshotJson) =>
       sendNativeRequest({ method: 'publishLibrary', snapshotJson }),
+    publishPlaybackState: (stateJson) =>
+      sendNativeRequest({ method: 'publishPlaybackState', stateJson }),
+    publishTheme: (themeJson) =>
+      sendNativeRequest({ method: 'publishTheme', themeJson }),
     sendCommandResult: (ackJson) =>
       sendNativeRequest({ method: 'commandResult', ackJson }),
   };
@@ -494,6 +536,32 @@ function flushQueuedPlaybackCommands(): void {
       })
     );
   }
+}
+
+/** Send the current phone palette and mode to the watch. */
+export function publishWatchTheme(): void {
+  const bridge = typeof window !== 'undefined' ? window.OpenTarteelWatch : null;
+  if (!bridge || typeof document === 'undefined') return;
+  const root = document.documentElement;
+  const palettes: readonly WatchPalette[] = ['warm', 'classic', 'night'];
+  const palette = palettes.includes(root.dataset.theme as WatchPalette)
+    ? (root.dataset.theme as WatchPalette)
+    : 'warm';
+  const dark = root.classList.contains('dark');
+  // Repeats are cheap to skip: the observer fires for unrelated class changes.
+  const themeKey = `${palette}:${dark}`;
+  if (themeKey === lastPublishedThemeKey) return;
+  lastPublishedThemeKey = themeKey;
+  const message: WatchThemeMessage = {
+    version: 1,
+    type: 'theme',
+    palette,
+    dark,
+    sentAt: new Date().toISOString(),
+  };
+  void bridge.publishTheme(JSON.stringify(message)).catch(() => {
+    // A failed push must not break the app.
+  });
 }
 
 function emptyPhoneState(): Omit<

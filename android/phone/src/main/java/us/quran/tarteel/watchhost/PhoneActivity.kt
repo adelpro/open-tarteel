@@ -26,6 +26,8 @@ class PhoneActivity : Activity() {
     private val bridgeExecutor = Executors.newSingleThreadExecutor()
     private val transferExecutor = Executors.newSingleThreadExecutor()
     private val progressExecutor = Executors.newSingleThreadExecutor()
+    private val stateExecutor = Executors.newSingleThreadExecutor()
+    private val themeExecutor = Executors.newSingleThreadExecutor()
     private lateinit var webView: WebView
     private lateinit var downloadStager: DownloadStager
     private var webPageReady = false
@@ -49,6 +51,18 @@ class PhoneActivity : Activity() {
             },
             onCommandResult = { ackJson ->
                 WearCommandReplies.reply(this, ackJson)
+            },
+            onPlaybackState = { stateJson ->
+                // Off the bridge thread so the pending web request is answered at once.
+                stateExecutor.execute {
+                    runCatching { WearPlaybackState.publish(this, stateJson) }
+                }
+            },
+            onTheme = { themeJson ->
+                // Off the bridge thread so the pending web request is answered at once.
+                themeExecutor.execute {
+                    runCatching { WearThemeSync.publish(this, themeJson) }
+                }
             },
             onTransferProgress = { trackId, sentBytes, totalBytes ->
                 // Off the bridge thread so the pending web request is answered at once.
@@ -197,6 +211,8 @@ class PhoneActivity : Activity() {
         bridgeExecutor.shutdownNow()
         transferExecutor.shutdown()
         progressExecutor.shutdown()
+        stateExecutor.shutdown()
+        themeExecutor.shutdown()
         downloadStager.removeIncompleteTransfers()
         webView.destroy()
         super.onDestroy()

@@ -23,6 +23,8 @@ class DownloadStager(
     private val onCommandResult: (ackJson: String) -> Unit = {},
     private val onTransferProgress: (trackId: String, sentBytes: Long, totalBytes: Long) -> Unit =
         { _, _, _ -> },
+    private val onPlaybackState: (stateJson: String) -> Unit = {},
+    private val onTheme: (themeJson: String) -> Unit = {},
 ) {
     private val directory = File(filesDirectory, STAGING_DIRECTORY).apply { mkdirs() }
     private val active = mutableMapOf<String, ActiveTransfer>()
@@ -58,6 +60,30 @@ class DownloadStager(
                 ?: return response(requestId, ok = false)
             return runCatching {
                 onCommandResult(ackJson)
+                response(requestId, ok = true)
+            }.getOrElse { response(requestId, ok = false) }
+        }
+        if (method == "publishPlaybackState") {
+            if (!hasOnlyKeys(request, setOf("requestId", "method", "stateJson"))) {
+                return response(requestId, ok = false)
+            }
+            val stateJson = request.opt("stateJson") as? String
+                ?: return response(requestId, ok = false)
+            if (stateJson.length > 8 * 1024) return response(requestId, ok = false)
+            return runCatching {
+                onPlaybackState(stateJson)
+                response(requestId, ok = true)
+            }.getOrElse { response(requestId, ok = false) }
+        }
+        if (method == "publishTheme") {
+            if (!hasOnlyKeys(request, setOf("requestId", "method", "themeJson"))) {
+                return response(requestId, ok = false)
+            }
+            val themeJson = request.opt("themeJson") as? String
+                ?: return response(requestId, ok = false)
+            if (themeJson.length > 1024) return response(requestId, ok = false)
+            return runCatching {
+                onTheme(themeJson)
                 response(requestId, ok = true)
             }.getOrElse { response(requestId, ok = false) }
         }
