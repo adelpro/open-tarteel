@@ -1,0 +1,219 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tarteel.quran.us.kg/schemas/watch-companion-v1.json",
+  "title": "Open Tarteel Watch Companion Protocol v1",
+  "description": "Small phone/watch messages for playback and downloaded-track sync. Audio files travel through native transfer APIs, not JSON.",
+  "oneOf": [
+    { "$ref": "#/$defs/state" },
+    { "$ref": "#/$defs/library" },
+    { "$ref": "#/$defs/command" },
+    { "$ref": "#/$defs/acknowledgement" },
+    { "$ref": "#/$defs/theme" }
+  ],
+  "$defs": {
+    "track": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "reciterId",
+        "moshafId",
+        "surahId",
+        "surahName",
+        "reciterName",
+        "hasTimings"
+      ],
+      "properties": {
+        "reciterId": { "type": "string", "minLength": 1 },
+        "moshafId": { "type": "string", "minLength": 1 },
+        "surahId": {
+          "type": "string",
+          "pattern": "^(?:[1-9]|[1-9][0-9]|10[0-9]|11[0-4])$"
+        },
+        "surahName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "reciterName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "hasTimings": { "type": "boolean" }
+      }
+    },
+    "state": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "type",
+        "sessionId",
+        "sequence",
+        "sentAt",
+        "playback",
+        "source",
+        "track",
+        "positionSeconds",
+        "durationSeconds"
+      ],
+      "properties": {
+        "version": { "const": 1 },
+        "type": { "const": "state" },
+        "sessionId": { "type": "string", "format": "uuid" },
+        "sequence": { "type": "integer", "minimum": 0 },
+        "sentAt": { "type": "string", "format": "date-time" },
+        "playback": {
+          "enum": ["idle", "loading", "playing", "paused", "error"]
+        },
+        "source": { "enum": ["phone", "watch"] },
+        "track": { "oneOf": [{ "$ref": "#/$defs/track" }, { "type": "null" }] },
+        "positionSeconds": {
+          "oneOf": [{ "type": "number", "minimum": 0 }, { "type": "null" }]
+        },
+        "durationSeconds": {
+          "oneOf": [{ "type": "number", "minimum": 0 }, { "type": "null" }]
+        }
+      }
+    },
+    "libraryItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "trackId",
+        "track",
+        "phoneDownloaded",
+        "watchStatus",
+        "bytes"
+      ],
+      "properties": {
+        "trackId": { "type": "string", "minLength": 1 },
+        "track": { "$ref": "#/$defs/track" },
+        "phoneDownloaded": { "type": "boolean" },
+        "watchStatus": {
+          "enum": ["not-downloaded", "transferring", "ready", "failed"]
+        },
+        "bytes": { "type": "integer", "minimum": 0 },
+        "transferProgress": {
+          "oneOf": [
+            { "type": "number", "minimum": 0, "maximum": 1 },
+            { "type": "null" }
+          ]
+        }
+      }
+    },
+    "library": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "type",
+        "sessionId",
+        "sequence",
+        "sentAt",
+        "page",
+        "totalPages",
+        "tracks"
+      ],
+      "properties": {
+        "version": { "const": 1 },
+        "type": { "const": "library" },
+        "sessionId": { "type": "string", "format": "uuid" },
+        "sequence": { "type": "integer", "minimum": 0 },
+        "sentAt": { "type": "string", "format": "date-time" },
+        "page": { "type": "integer", "minimum": 0 },
+        "totalPages": { "type": "integer", "minimum": 0 },
+        "tracks": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/libraryItem" },
+          "maxItems": 50
+        }
+      }
+    },
+    "command": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "type",
+        "sessionId",
+        "commandId",
+        "issuedAt",
+        "action"
+      ],
+      "properties": {
+        "version": { "const": 1 },
+        "type": { "const": "command" },
+        "sessionId": { "type": "string", "format": "uuid" },
+        "commandId": { "type": "string", "format": "uuid" },
+        "issuedAt": { "type": "string", "format": "date-time" },
+        "action": {
+          "enum": [
+            "play",
+            "pause",
+            "next",
+            "previous",
+            "seek",
+            "transfer-track"
+          ]
+        },
+        "positionSeconds": { "type": "number", "minimum": 0, "maximum": 86400 },
+        "trackId": { "type": "string", "minLength": 1 }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "action": { "const": "seek" } } },
+          "then": { "required": ["positionSeconds"] },
+          "else": { "not": { "required": ["positionSeconds"] } }
+        },
+        {
+          "if": { "properties": { "action": { "const": "transfer-track" } } },
+          "then": { "required": ["trackId"] },
+          "else": { "not": { "required": ["trackId"] } }
+        }
+      ]
+    },
+    "theme": {
+      "type": "object",
+      "description": "Palette and mode chosen on the phone; the watch renders the same colours.",
+      "additionalProperties": false,
+      "required": ["version", "type", "palette", "dark", "sentAt"],
+      "properties": {
+        "version": { "const": 1 },
+        "type": { "const": "theme" },
+        "palette": { "enum": ["warm", "classic", "night"] },
+        "dark": { "type": "boolean" },
+        "sentAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "acknowledgement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "type",
+        "sessionId",
+        "commandId",
+        "result",
+        "state"
+      ],
+      "properties": {
+        "version": { "const": 1 },
+        "type": { "const": "ack" },
+        "sessionId": { "type": "string", "format": "uuid" },
+        "commandId": { "type": "string", "format": "uuid" },
+        "result": { "enum": ["accepted", "rejected"] },
+        "reason": {
+          "enum": [
+            "no-session",
+            "stale-session",
+            "unsupported",
+            "invalid-position",
+            "unavailable",
+            "not-downloaded",
+            "storage-full"
+          ]
+        },
+        "state": { "$ref": "#/$defs/state" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "result": { "const": "rejected" } } },
+          "then": { "required": ["reason"] }
+        }
+      ]
+    }
+  }
+}

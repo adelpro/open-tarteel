@@ -11,6 +11,8 @@ import ReciterRouteCookie from '@/components/reciter-route-cookie';
 import { ServiceWorkerRefresh } from '@/components/service-worker-refresh';
 import ServiceWorkerRegister from '@/components/service-worker-register';
 import StoragePersist from '@/components/storage-persist';
+import WatchCompanionHost from '@/components/watch-companion-host';
+import type { Language } from '@/constants/language';
 import { websiteGraph } from '@/lib/seo/json-ld';
 import type { SeoLocale } from '@/lib/seo/routes';
 
@@ -72,6 +74,7 @@ export function RootShell({
               className="relative flex min-h-dvh w-full flex-col items-center justify-center bg-background pb-20 text-foreground"
             >
               <EnabledSourcesCookieSync />
+              <WatchCompanionHost locale={locale as Language} />
               <ServiceWorkerRegister />
               <ReciterRouteCookie />
               <StoragePersist />

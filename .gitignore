@@ -21,6 +21,8 @@ testsprite_tests
 
 # production
 /build
+/android/.gradle/
+/android/**/build/
 
 # misc
 .DS_Store

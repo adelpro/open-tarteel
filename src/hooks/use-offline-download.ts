@@ -90,7 +90,17 @@ export function useOfflineDownload() {
         downloadedAt: Date.now(),
         backend: 'cache',
         ...context,
-        ...(surahId ? { surahId } : {}),
+        ...(surahId
+          ? {
+              surahId,
+              hasTimings:
+                selectedReciter?.moshaf.playlist.find(
+                  (item) => item.surahId === surahId
+                )?.hasTimings ??
+                selectedReciter?.moshaf.hasTimings ??
+                false,
+            }
+          : {}),
       };
     },
     [context, selectedReciter]
@@ -667,6 +677,7 @@ export function useOfflineDownload() {
     singleTrackProgress,
     lastError,
     storagePersisted,
+    hydrated,
     hydrate,
     downloadTrack,
     downloadAllTracks,

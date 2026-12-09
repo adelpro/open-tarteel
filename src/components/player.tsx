@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 
+import { SURAHS } from '@/constants/surah';
 import { useMediaSession } from '@/hooks/use-media-session';
 import { useNetworkStatus } from '@/hooks/use-network-status';
 import { useOfflineDownload } from '@/hooks/use-offline-download';
@@ -22,6 +23,11 @@ import {
 } from '@/jotai/atom';
 import { followAlongBlockReason } from '@/services/reciters/capabilities';
 import { isFollowAlongEnabled } from '@/services/reciters/flags';
+import {
+  acknowledgeWatchCommand,
+  publishWatchPlaybackState,
+} from '@/services/watch-companions/native-download-bridge';
+import type { WatchCommand } from '@/services/watch-companions/protocol-v1';
 import { Playlist } from '@/types';
 import { cn } from '@/utils';
 import { canUseAudioAnalyser } from '@/utils/audio-cors';
@@ -78,6 +84,10 @@ export default function Player({ playlist, initialTrackIndex = 0 }: Props) {
   const [currentTrack, setCurrentTrack] = useState<number | undefined>(
     initialTrackIndex
   );
+  // Remote and media-session callbacks must read the live index. React state is
+  // still the value from the last render inside an event handler, so two quick
+  // `next` commands would otherwise both start from the same surah.
+  const currentTrackRef = useRef<number | undefined>(initialTrackIndex);
   const [shuffledIndices, setShuffledIndices] = useState<number[]>([]);
   const [isOpen, setIsOpen] = useState(false);
 
@@ -265,16 +275,179 @@ export default function Player({ playlist, initialTrackIndex = 0 }: Props) {
     [availableIndices, playbackMode, shuffledIndices]
   );
 
+  /** Keep the live index in sync before React re-renders. */
+  const selectTrack = useCallback((index: number) => {
+    currentTrackRef.current = index;
+    setCurrentTrack(index);
+  }, []);
+
   const handleNextTrack = useCallback(() => {
-    if (typeof currentTrack !== 'number') return;
+    const current = currentTrackRef.current;
+    if (typeof current !== 'number') return;
     autoplayNextRef.current = false;
-    setCurrentTrack(getNextTrackIndex(currentTrack));
-  }, [currentTrack, getNextTrackIndex]);
+    selectTrack(getNextTrackIndex(current));
+  }, [getNextTrackIndex, selectTrack]);
 
   const handlePreviousTrack = useCallback(() => {
-    if (typeof currentTrack !== 'number') return;
-    setCurrentTrack(getPreviousTrackIndex(currentTrack));
-  }, [currentTrack, getPreviousTrackIndex]);
+    const current = currentTrackRef.current;
+    if (typeof current !== 'number') return;
+    selectTrack(getPreviousTrackIndex(current));
+  }, [getPreviousTrackIndex, selectTrack]);
+
+  useEffect(() => {
+    currentTrackRef.current = currentTrack;
+  }, [currentTrack]);
+
+  // One builder for the watch: command replies and the live push must agree.
+  const buildPlaybackState = useCallback(
+    (trackIndex: number | undefined = currentTrackRef.current) => {
+      const audio = audioRef.current;
+      const item = typeof trackIndex === 'number' ? playlist[trackIndex] : null;
+      const surah = item ? SURAHS[Number(item.surahId) - 1] : undefined;
+      return {
+        playback: audio
+          ? audio.error
+            ? ('error' as const)
+            : audio.readyState < HTMLMediaElement.HAVE_METADATA
+              ? ('loading' as const)
+              : audio.paused
+                ? ('paused' as const)
+                : ('playing' as const)
+          : ('idle' as const),
+        source: 'phone' as const,
+        track:
+          selectedReciter && item && surah
+            ? {
+                reciterId: selectedReciter.id,
+                moshafId: selectedReciter.moshaf.id,
+                surahId: item.surahId,
+                surahName: surah.englishName,
+                reciterName: selectedReciter.name,
+                hasTimings:
+                  item.hasTimings ?? selectedReciter.moshaf.hasTimings ?? false,
+              }
+            : null,
+        positionSeconds:
+          audio && Number.isFinite(audio.currentTime)
+            ? Math.floor(audio.currentTime)
+            : null,
+        durationSeconds:
+          audio && Number.isFinite(audio.duration) ? audio.duration : null,
+      };
+    },
+    [playlist, selectedReciter]
+  );
+
+  // Mirror every phone playback change to the watch. Without this push the
+  // watch only learned the phone state from a command reply.
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    const publish = () => publishWatchPlaybackState(buildPlaybackState());
+    publish();
+    const audioEvents = [
+      'play',
+      'playing',
+      'pause',
+      'ended',
+      'seeked',
+      'loadedmetadata',
+      'emptied',
+      'error',
+    ] as const;
+    for (const name of audioEvents) audio.addEventListener(name, publish);
+    return () => {
+      for (const name of audioEvents) {
+        audio.removeEventListener(name, publish);
+      }
+    };
+  }, [buildPlaybackState, currentTrack, audioElement]);
+
+  useEffect(() => {
+    const handleRemotePlaybackCommand = (event: Event) => {
+      const command = (event as CustomEvent<WatchCommand>).detail;
+      if (!command || command.action === 'transfer-track') return;
+
+      const audio = audioRef.current;
+      // `trackIndex` defaults to the live index, so a reply after a surah
+      // change reports the new surah instead of the one the watch still shows.
+      const respond = (
+        result: 'accepted' | 'rejected',
+        reason?: 'unavailable' | 'invalid-position',
+        trackIndex: number | undefined = currentTrackRef.current
+      ) => {
+        const state = buildPlaybackState(trackIndex);
+        void acknowledgeWatchCommand(command, state, result, reason);
+        publishWatchPlaybackState(state);
+      };
+
+      if (!audio) {
+        respond('rejected', 'unavailable');
+        return;
+      }
+
+      switch (command.action) {
+        case 'play':
+          void audio
+            .play()
+            .then(() => respond('accepted'))
+            .catch(() => respond('rejected', 'unavailable'));
+          break;
+        case 'pause':
+          audio.pause();
+          respond('accepted');
+          break;
+        case 'seek':
+          if (
+            command.positionSeconds === undefined ||
+            command.positionSeconds > 24 * 60 * 60 ||
+            !Number.isFinite(audio.duration) ||
+            command.positionSeconds > audio.duration
+          ) {
+            respond('rejected', 'invalid-position');
+          } else {
+            audio.currentTime = command.positionSeconds;
+            respond('accepted');
+          }
+          break;
+        case 'next':
+        case 'previous': {
+          const from = currentTrackRef.current;
+          if (typeof from !== 'number') {
+            respond('rejected', 'unavailable');
+            break;
+          }
+          const target =
+            command.action === 'next'
+              ? getNextTrackIndex(from)
+              : getPreviousTrackIndex(from);
+          // The old source is replaced by the new one on the next render. Do
+          // not report success before the element points at the new track.
+          autoplayNextRef.current = false;
+          selectTrack(target);
+          window.setTimeout(() => respond('accepted', undefined, target), 350);
+          break;
+        }
+      }
+    };
+
+    window.addEventListener(
+      'open-tarteel-watch-playback-command',
+      handleRemotePlaybackCommand
+    );
+    // Replay watch commands that arrived while this player was mounting.
+    window.dispatchEvent(new Event('open-tarteel-watch-playback-ready'));
+    return () =>
+      window.removeEventListener(
+        'open-tarteel-watch-playback-command',
+        handleRemotePlaybackCommand
+      );
+  }, [
+    buildPlaybackState,
+    getNextTrackIndex,
+    getPreviousTrackIndex,
+    selectTrack,
+  ]);
 
   const handleTrackEnded = () => {
     // Don't auto-advance while a tahfeez session is still repeating
