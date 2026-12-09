@@ -60,6 +60,7 @@ Hashes, URLs and licences: [data-sources.md](data-sources.md).
 
 - [decisions.md](decisions.md): what was decided and why.
 - [mushaf-lines.md](mushaf-lines.md): printed line layout, counts and the marker face.
+- [warsh-data-blueprint.md](warsh-data-blueprint.md): standalone reusable blueprint for Warsh text, ahkam, and KFGQPC line layout.
 - [data-sources.md](data-sources.md): provenance, hashes, licences.
 - [reference-index.md](reference-index.md): ayah and word identity.
 - [timing-alignment.md](timing-alignment.md): provider payloads and the repair.
