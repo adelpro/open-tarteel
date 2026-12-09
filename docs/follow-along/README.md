@@ -35,7 +35,6 @@ mode no longer draws pitch at all; see [D21](decisions.md).
 - No recitation judgement, scoring, or mistake detection.
 - No full mushaf page view (only the line data is reused).
 - No timings for riwayat other than Hafs and the audited Warsh al-Azraq recitations.
-- No printed Warsh line layout yet (Warsh uses the ayah-line fallback).
 - No modified or reformatted copy of the English translation (CC BY-ND).
 - No derived npm package; this ships inside Open Tarteel.
 
@@ -52,6 +51,7 @@ mode no longer draws pitch at all; see [D21](decisions.md).
 | Warsh text    | QUD normalized King Fahd corpus (al-Azraq) | pinned SHA-256, 6,214 verses / 77,425 words                                                   |
 | Warsh tajweed | quranic-phonemizer 3.0.5 (al-Azraq)        | pinned SHA-256, MIT, 50,083 spans / 6,136 verses                                              |
 | Warsh face    | KFGQPC Warsh Uthmanic Script               | unmodified, embedded EULA shipped verbatim                                                    |
+| Warsh lines   | KFGQPC `warsh-2.1.zip` (`V21.docx`)        | pinned SHA-256, 604 pages / 8,819 lines / 77,425 words                                        |
 | Warsh timings | MP3Quran v4                                | 12 probe-verified al-Azraq recitations (`recitation.code`, `edition: "warsh"`)                |
 
 Hashes, URLs and licences: [data-sources.md](data-sources.md).
@@ -78,7 +78,8 @@ About page and is computed from the data, never typed by hand.
 
 Warsh follow-along — both its King Fahd Qur'an text and its
 `quranic-phonemizer==3.0.5` ahkam dataset — is designed for Warsh ʿan Nāfiʿ via
-al-Azraq (`ورش عن نافع عن طريق الأزرق`), and uses the ayah-line fallback.
+al-Azraq (`ورش عن نافع عن طريق الأزرق`), and renders the printed Madina Warsh
+lines (`604` pages, `8,819` lines) from KFGQPC `UthmanicWarsh V21.docx`.
 Al-Asbahani recitations are excluded (`tariq.code === 'asbahani'` and regex), and
 the production ten-surah probe (`api.mp3quran.net/v4`, requiring
 `alignment.text_source.edition === 'warsh'`) passed 12 of 17 `warsh_an_nafi`

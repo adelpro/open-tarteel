@@ -336,4 +336,96 @@ describe('FollowAlongPanel', () => {
     expect(line.textContent).toContain('قُلْ');
     expect(fetchSpy).not.toHaveBeenCalled();
   });
+
+  it('loads printed Warsh lines and applies Warsh precedence on overlapping rules', async () => {
+    const word1 = 'اِ۬لْحَمْدُ';
+    const word2 = 'اَ۬لرَّحْمَٰنِ';
+    fixtures.surah = {
+      surah: 1,
+      ayahs: [
+        {
+          t: word1,
+          w: 1,
+          b: 0,
+          r: [
+            ['naql', 0, 1],
+            ['madd_badal', 0, 1],
+          ],
+        },
+        {
+          t: word2,
+          w: 1,
+          b: 0,
+          r: [],
+        },
+      ],
+    };
+    vi.mocked(loadSurahLines).mockResolvedValueOnce({
+      surah: 1,
+      lines: [
+        {
+          page: 1,
+          line: 3,
+          words: [
+            [1, 1],
+            [1, 0],
+            [2, 1],
+          ],
+        },
+      ],
+    });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: string | URL) => {
+        if (String(input).includes('ayah-map')) {
+          return {
+            ok: true,
+            json: async () => ({ schema: 1, mapping: { '1:1': 1, '1:2': 2 } }),
+          };
+        }
+        return {
+          ok: true,
+          json: async () => ({
+            timings: [
+              { ayah: 1, startMs: 0, endMs: 1000 },
+              { ayah: 2, startMs: 1000, endMs: 2000 },
+            ],
+            words: [
+              { ayah: 1, word: 1, startMs: 0, endMs: 900 },
+              { ayah: 2, word: 1, startMs: 1000, endMs: 1900 },
+            ],
+          }),
+        };
+      })
+    );
+
+    const store = createStore();
+    store.set(ahkamTagsAtom, true);
+    render(
+      <IntlProvider locale="ar" messages={{}}>
+        <Provider store={store}>
+          <FollowAlongPanel
+            audio={null}
+            source={'mp3quran.v4' as never}
+            moshafId="14"
+            surah={1}
+            riwaya={Riwaya.Warsh}
+          />
+        </Provider>
+      </IntlProvider>
+    );
+
+    const line = await screen.findByLabelText('Line 3');
+    expect(loadSurahLines).toHaveBeenCalledWith(1, {
+      signal: expect.any(AbortSignal),
+      basePath: '/data/mushaf/warsh/lines',
+    });
+    expect(line).toHaveAttribute('data-single-line', 'true');
+    expect(line).toHaveAttribute('data-scripture-font', 'warsh');
+    expect(line.textContent).toContain('﴾1﴿');
+    expect(line.textContent).toContain(word2);
+    const coloured = [...line.querySelectorAll('span[style]')];
+    expect(coloured).toHaveLength(1);
+    expect(coloured[0].getAttribute('style')).toContain('--tajweed-hamz');
+  });
 });

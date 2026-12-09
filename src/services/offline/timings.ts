@@ -1,3 +1,4 @@
+import { WARSH_LINES_PATH } from '@/services/mushaf-lines';
 import {
   offlineTimingKey,
   putOfflineTimings,
@@ -225,7 +226,11 @@ export async function cacheOfflineFollowAlongAssets(
 
   const urls =
     riwaya === Riwaya.Warsh
-      ? ['/data/quran/warsh/ayah-map.json', `/data/quran/warsh/${surah}.json`]
+      ? [
+          '/data/quran/warsh/ayah-map.json',
+          `/data/quran/warsh/${surah}.json`,
+          `${WARSH_LINES_PATH}/${surah}.json`,
+        ]
       : [`/data/quran/${surah}.json`, `/data/mushaf/lines/${surah}.json`];
 
   try {

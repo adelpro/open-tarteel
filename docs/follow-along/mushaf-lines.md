@@ -137,11 +137,15 @@ both the ayah and the word, so the printed line and the highlight move together.
   its natural width. A short line stays centered; a long line shrinks until it
   fits. No word stretching or justification.
 
+- **Warsh line layout:** KFGQPC `warsh-2.1.zip` (`UthmanicWarsh V21.docx`), `604` pages, `8,819` ayah lines, `6,214` ayahs, `77,425` words, `6,214` markers (`0` word-count or letter diffs vs the Warsh corpus). Generated into `public/data/mushaf/warsh/lines/` by `yarn data:fetch:warsh-layout` + `yarn data:build`; verified offline by `yarn data:verify`. Full spec: [warsh-data-blueprint.md](warsh-data-blueprint.md).
+
 ## Commands
 
 ```bash
-yarn data:fetch:layout          # fetch and write the pinned source
-yarn data:fetch:layout --check  # verify the pinned digest
-yarn data:build                 # emit public/data/quran and public/data/mushaf
-yarn data:verify                # check both corpora without network
+yarn data:fetch:layout           # fetch and write the pinned Hafs source
+yarn data:fetch:layout --check   # verify the pinned Hafs digest
+yarn data:fetch:warsh-layout     # extract and pin the KFGQPC Warsh V21 DOCX layout
+yarn data:check:warsh-layout     # verify the pinned Warsh layout digest
+yarn data:build                  # emit public/data/quran and public/data/mushaf (Hafs + Warsh)
+yarn data:verify                 # check all corpora and layouts without network
 ```

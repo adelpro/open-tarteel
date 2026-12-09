@@ -2,6 +2,7 @@ import type { QuranLineChar, QuranLineWord } from '@/components/quran-line';
 import type { WordState } from '@/services/follow-along';
 import { ayahWordChars } from '@/services/quran-text/rules';
 import type { AyahData, SurahData } from '@/services/quran-text/types';
+import type { Riwaya } from '@/types';
 
 /** `[ayah, ordinal]`; ordinal 1..n is a QF word, 0 is the ayah marker. */
 export type MushafLineRef = [ayah: number, ordinal: number];
@@ -23,6 +24,7 @@ export interface SurahLineIndex {
 }
 
 export const LINES_PATH = '/data/mushaf/lines';
+export const WARSH_LINES_PATH = '/data/mushaf/warsh/lines';
 
 const isRef = (value: unknown): value is MushafLineRef =>
   Array.isArray(value) &&
@@ -159,11 +161,13 @@ export function buildMushafLineWords({
   index,
   surahData,
   active,
+  riwaya,
 }: {
   line: MushafLine;
   index: SurahLineIndex;
   surahData: SurahData;
   active: { ayah: number; stored: number | null };
+  riwaya?: Riwaya;
 }): QuranLineWord[] | null {
   const activeAyahData = surahData.ayahs[active.ayah - 1];
   const activeEntry = index.byAyah.get(active.ayah);
@@ -211,7 +215,7 @@ export function buildMushafLineWords({
 
     let ayahWords = charsByAyah.get(ayah);
     if (!ayahWords) {
-      ayahWords = ayahWordChars(ayahData);
+      ayahWords = ayahWordChars(ayahData, riwaya);
       charsByAyah.set(ayah, ayahWords);
     }
 

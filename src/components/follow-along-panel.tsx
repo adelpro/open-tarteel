@@ -28,6 +28,7 @@ import {
   lineAt,
   loadSurahLines,
   type SurahLines,
+  WARSH_LINES_PATH,
 } from '@/services/mushaf-lines';
 import { getOfflineTiming } from '@/services/offline/database';
 import { loadSurah, type SurahData } from '@/services/quran-text';
@@ -127,12 +128,10 @@ export function FollowAlongPanel({
             : Promise.reject(new Error(`timings ${response.status}`))
         );
       }),
-      // The printed layout is Hafs-only; Warsh uses the ayah fallback.
-      isWarsh
-        ? Promise.resolve(null)
-        : loadSurahLines(surah, { signal: controller.signal }).catch(
-            () => null
-          ),
+      loadSurahLines(surah, {
+        signal: controller.signal,
+        ...(isWarsh ? { basePath: WARSH_LINES_PATH } : {}),
+      }).catch(() => null),
       isWarsh
         ? fetch('/data/quran/warsh/ayah-map.json', {
             signal: controller.signal,
@@ -268,10 +267,11 @@ export function FollowAlongPanel({
       index: lineIndex,
       surahData: data.surah,
       active,
+      riwaya,
     });
 
     return words ? { words, line: found.line } : null;
-  }, [active, data, lineIndex]);
+  }, [active, data, lineIndex, riwaya]);
 
   const line = useMemo<QuranLineWord[]>(() => {
     if (printedLine) return printedLine.words;

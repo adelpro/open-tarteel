@@ -145,11 +145,18 @@ describe('offline timings importer', () => {
 
     await cacheOfflineFollowAlongAssets(Riwaya.Warsh, 1);
     expect(open).toHaveBeenCalledWith('quran-data-v1');
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(fetchMock).toHaveBeenCalledWith('/data/quran/warsh/1.json', {
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock).toHaveBeenNthCalledWith(1, '/data/quran/warsh/1.json', {
       signal: undefined,
     });
-    expect(put).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      2,
+      '/data/mushaf/warsh/lines/1.json',
+      {
+        signal: undefined,
+      }
+    );
+    expect(put).toHaveBeenCalledTimes(2);
 
     fetchMock.mockClear();
     put.mockClear();
