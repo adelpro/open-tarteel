@@ -164,7 +164,7 @@ export async function getWatchDownloads(
     ]);
     const keys = new Set((await cache.keys()).map((request) => request.url));
     return records
-      .filter(isTransferableRecord)
+      .filter((record) => isTransferableRecord(record))
       .filter((record) => keys.has(record.url))
       .map((record) => {
         const surah = SURAHS[Number(record.surahId) - 1];
@@ -172,11 +172,11 @@ export async function getWatchDownloads(
         return {
           trackId: makeTrackId(record),
           track: {
-            reciterId: record.reciterId!,
-            moshafId: record.moshafId!,
-            surahId: record.surahId!,
+            reciterId: record.reciterId,
+            moshafId: record.moshafId,
+            surahId: record.surahId,
             surahName: getSurahDisplayName(surah, locale),
-            reciterName: record.reciterName!,
+            reciterName: record.reciterName,
             hasTimings: record.hasTimings ?? false,
           },
           bytes: record.bytes,
@@ -553,6 +553,9 @@ function clearPendingRequest(requestId: string): void {
   const pending = pendingRequests.get(requestId);
   if (!pending) return;
   window.clearTimeout(pending.timeoutId);
-  pending.signal?.removeEventListener('abort', pending.abortHandler!);
+  const abortHandler = pending.abortHandler;
+  if (pending.signal && abortHandler) {
+    pending.signal.removeEventListener('abort', abortHandler);
+  }
   pendingRequests.delete(requestId);
 }

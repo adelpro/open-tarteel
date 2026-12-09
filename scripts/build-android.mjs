@@ -20,8 +20,8 @@ const wrapper = path.join(
   isWindows ? 'gradlew.bat' : 'gradlew'
 );
 
-const env = { ...process.env };
-if (!env.ANDROID_HOME && !env.ANDROID_SDK_ROOT) {
+const environment = { ...process.env };
+if (!environment.ANDROID_HOME && !environment.ANDROID_SDK_ROOT) {
   const candidates = [
     process.env.LOCALAPPDATA &&
       path.join(process.env.LOCALAPPDATA, 'Android', 'Sdk'),
@@ -33,14 +33,14 @@ if (!env.ANDROID_HOME && !env.ANDROID_SDK_ROOT) {
     existsSync(path.join(directory, 'platforms'))
   );
   if (sdk) {
-    env.ANDROID_HOME = sdk;
-    env.ANDROID_SDK_ROOT = sdk;
+    environment.ANDROID_HOME = sdk;
+    environment.ANDROID_SDK_ROOT = sdk;
   }
 }
 
 const result = spawnSync(isWindows ? `"${wrapper}"` : wrapper, tasks, {
   cwd: androidDirectory,
-  env,
+  env: environment,
   stdio: 'inherit',
   shell: isWindows,
 });

@@ -227,7 +227,7 @@ function isLibrary(value: unknown): value is WatchLibrarySnapshot {
     (value.totalPages as number) >= 0 &&
     Array.isArray(value.tracks) &&
     value.tracks.length <= 50 &&
-    value.tracks.every(isLibraryItem)
+    value.tracks.every((item) => isLibraryItem(item))
   );
 }
 
