@@ -5,7 +5,6 @@ import dynamic from 'next/dynamic';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 
-import type { Language } from '@/constants/language';
 import { SURAHS } from '@/constants/surah';
 import { useMediaSession } from '@/hooks/use-media-session';
 import { useNetworkStatus } from '@/hooks/use-network-status';
@@ -24,11 +23,7 @@ import {
 } from '@/jotai/atom';
 import { followAlongBlockReason } from '@/services/reciters/capabilities';
 import { isFollowAlongEnabled } from '@/services/reciters/flags';
-import {
-  acknowledgeWatchCommand,
-  canTransferToWatch,
-  syncWatchLibrary,
-} from '@/services/watch-companions/native-download-bridge';
+import { acknowledgeWatchCommand } from '@/services/watch-companions/native-download-bridge';
 import type { WatchCommand } from '@/services/watch-companions/protocol-v1';
 import { Playlist } from '@/types';
 import { cn } from '@/utils';
@@ -67,7 +62,7 @@ type Props = {
 };
 
 export default function Player({ playlist, initialTrackIndex = 0 }: Props) {
-  const { formatMessage, locale } = useIntl();
+  const { formatMessage } = useIntl();
   const isFullscreen = useAtomValue(fullscreenAtom);
   const [playbackMode] = useAtom(playbackModeAtom);
   const visualizerModel = useAtomValue(visualizerModelAtom);
@@ -86,6 +81,10 @@ export default function Player({ playlist, initialTrackIndex = 0 }: Props) {
   const [currentTrack, setCurrentTrack] = useState<number | undefined>(
     initialTrackIndex
   );
+  // Remote and media-session callbacks must read the live index. React state is
+  // still the value from the last render inside an event handler, so two quick
+  // `next` commands would otherwise both start from the same surah.
+  const currentTrackRef = useRef<number | undefined>(initialTrackIndex);
   const [shuffledIndices, setShuffledIndices] = useState<number[]>([]);
   const [isOpen, setIsOpen] = useState(false);
 
@@ -98,24 +97,7 @@ export default function Player({ playlist, initialTrackIndex = 0 }: Props) {
           isOnline
         )
       : null;
-  const {
-    isTrackCached,
-    records: offlineRecords,
-    hydrated,
-  } = useOfflineDownload();
-
-  useEffect(() => {
-    if (!hydrated) return;
-    const syncLibrary = () => {
-      if (canTransferToWatch()) {
-        void syncWatchLibrary(locale as Language);
-      }
-    };
-    window.addEventListener('open-tarteel-native-ready', syncLibrary);
-    syncLibrary();
-    return () =>
-      window.removeEventListener('open-tarteel-native-ready', syncLibrary);
-  }, [hydrated, locale, offlineRecords]);
+  const { isTrackCached } = useOfflineDownload();
 
   // In offline mode, determine which track indices are cached/playable
   const availableIndices = React.useMemo(() => {
@@ -290,16 +272,28 @@ export default function Player({ playlist, initialTrackIndex = 0 }: Props) {
     [availableIndices, playbackMode, shuffledIndices]
   );
 
+  /** Keep the live index in sync before React re-renders. */
+  const selectTrack = useCallback((index: number) => {
+    currentTrackRef.current = index;
+    setCurrentTrack(index);
+  }, []);
+
   const handleNextTrack = useCallback(() => {
-    if (typeof currentTrack !== 'number') return;
+    const current = currentTrackRef.current;
+    if (typeof current !== 'number') return;
     autoplayNextRef.current = false;
-    setCurrentTrack(getNextTrackIndex(currentTrack));
-  }, [currentTrack, getNextTrackIndex]);
+    selectTrack(getNextTrackIndex(current));
+  }, [getNextTrackIndex, selectTrack]);
 
   const handlePreviousTrack = useCallback(() => {
-    if (typeof currentTrack !== 'number') return;
-    setCurrentTrack(getPreviousTrackIndex(currentTrack));
-  }, [currentTrack, getPreviousTrackIndex]);
+    const current = currentTrackRef.current;
+    if (typeof current !== 'number') return;
+    selectTrack(getPreviousTrackIndex(current));
+  }, [getPreviousTrackIndex, selectTrack]);
+
+  useEffect(() => {
+    currentTrackRef.current = currentTrack;
+  }, [currentTrack]);
 
   useEffect(() => {
     const handleRemotePlaybackCommand = (event: Event) => {
@@ -307,12 +301,15 @@ export default function Player({ playlist, initialTrackIndex = 0 }: Props) {
       if (!command || command.action === 'transfer-track') return;
 
       const audio = audioRef.current;
+      // `trackIndex` defaults to the live index, so a reply after a surah
+      // change reports the new surah instead of the one the watch still shows.
       const respond = (
         result: 'accepted' | 'rejected',
-        reason?: 'unavailable' | 'invalid-position'
+        reason?: 'unavailable' | 'invalid-position',
+        trackIndex: number | undefined = currentTrackRef.current
       ) => {
         const item =
-          typeof currentTrack === 'number' ? playlist[currentTrack] : null;
+          typeof trackIndex === 'number' ? playlist[trackIndex] : null;
         const surah = item ? SURAHS[Number(item.surahId) - 1] : undefined;
         const state = {
           playback: audio
@@ -379,21 +376,23 @@ export default function Player({ playlist, initialTrackIndex = 0 }: Props) {
           }
           break;
         case 'next':
-          if (typeof currentTrack !== 'number') {
+        case 'previous': {
+          const from = currentTrackRef.current;
+          if (typeof from !== 'number') {
             respond('rejected', 'unavailable');
-          } else {
-            handleNextTrack();
-            window.setTimeout(() => respond('accepted'), 0);
+            break;
           }
+          const target =
+            command.action === 'next'
+              ? getNextTrackIndex(from)
+              : getPreviousTrackIndex(from);
+          // The old source is replaced by the new one on the next render. Do
+          // not report success before the element points at the new track.
+          autoplayNextRef.current = false;
+          selectTrack(target);
+          window.setTimeout(() => respond('accepted', undefined, target), 350);
           break;
-        case 'previous':
-          if (typeof currentTrack !== 'number') {
-            respond('rejected', 'unavailable');
-          } else {
-            handlePreviousTrack();
-            window.setTimeout(() => respond('accepted'), 0);
-          }
-          break;
+        }
       }
     };
 
@@ -401,16 +400,18 @@ export default function Player({ playlist, initialTrackIndex = 0 }: Props) {
       'open-tarteel-watch-playback-command',
       handleRemotePlaybackCommand
     );
+    // Replay watch commands that arrived while this player was mounting.
+    window.dispatchEvent(new Event('open-tarteel-watch-playback-ready'));
     return () =>
       window.removeEventListener(
         'open-tarteel-watch-playback-command',
         handleRemotePlaybackCommand
       );
   }, [
-    currentTrack,
-    handleNextTrack,
-    handlePreviousTrack,
+    getNextTrackIndex,
+    getPreviousTrackIndex,
     playlist,
+    selectTrack,
     selectedReciter,
   ]);
 

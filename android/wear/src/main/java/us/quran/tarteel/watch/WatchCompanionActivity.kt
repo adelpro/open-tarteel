@@ -39,6 +39,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -76,11 +78,14 @@ class WatchCompanionActivity : ComponentActivity() {
     private var selectedTrack by mutableStateOf<SavedWatchTrack?>(null)
     private var localPlaying by mutableStateOf(false)
     private var pendingTransfer by mutableStateOf<String?>(null)
+    private var transferProgress by mutableStateOf<Float?>(null)
     private var timedOutTransfer by mutableStateOf<String?>(null)
     private var transferStartedAt = 0L
     private var pendingCommandId: String? = null
     private var pendingRemoteCommandId by mutableStateOf<String?>(null)
     private var pendingRemoteStartedAt = 0L
+    private var lastRemoteCommandId: String? = null
+    private var remoteFailure by mutableStateOf<String?>(null)
     private var lastAck by mutableStateOf<JSONObject?>(null)
     private var loading by mutableStateOf(true)
     private val refresh = object : Runnable {
@@ -136,10 +141,10 @@ class WatchCompanionActivity : ComponentActivity() {
                     phoneConnected = phoneConnected,
                     selectedTrack = selectedTrack,
                     pendingTransfer = pendingTransfer,
+                    transferProgress = transferProgress,
                     timedOutTransfer = timedOutTransfer,
                     lastAck = lastAck,
-                    pendingRemoteCommandId = pendingRemoteCommandId,
-                    latestCommandId = pendingCommandId,
+                    remoteFailure = remoteFailure,
                     loading = loading,
                     onNavigate = { page = it },
                     onPlayTrack = { track ->
@@ -219,18 +224,23 @@ class WatchCompanionActivity : ComponentActivity() {
         phoneLibrary = store.phoneLibrary()
         lastAck = getSharedPreferences(ACK_PREFERENCES, 0).getString("latest", null)
             ?.let { runCatching { JSONObject(it) }.getOrNull() }
-        if (pendingRemoteCommandId != null &&
-            lastAck?.optString("commandId") == pendingRemoteCommandId
-        ) {
-            pendingRemoteCommandId = null
-        } else if (pendingRemoteCommandId != null &&
-            System.currentTimeMillis() - pendingRemoteStartedAt > 15_000L
-        ) {
-            lastAck = JSONObject()
-                .put("commandId", pendingRemoteCommandId)
-                .put("result", "rejected")
-                .put("reason", "unavailable")
-            pendingRemoteCommandId = null
+        // Commands run on the phone without any approval step. A reply only
+        // sets a short failure note; it never replaces the playback state.
+        lastRemoteCommandId?.let { commandId ->
+            val ack = lastAck
+            if (ack?.optString("commandId") == commandId) {
+                remoteFailure = if (ack.optString("result") == "rejected") {
+                    "Control failed · ${ack.optString("reason").ifBlank { "unavailable" }}"
+                } else {
+                    null
+                }
+                pendingRemoteCommandId = null
+            } else if (pendingRemoteCommandId == commandId &&
+                System.currentTimeMillis() - pendingRemoteStartedAt > 15_000L
+            ) {
+                remoteFailure = "Phone did not answer. Check the connection."
+                pendingRemoteCommandId = null
+            }
         }
         pendingTransfer?.let { trackId ->
             if (savedTracks.any { it.trackId == trackId }) {
@@ -247,12 +257,24 @@ class WatchCompanionActivity : ComponentActivity() {
                 pendingTransfer = null
                 timedOutTransfer = trackId
             }
-            if (System.currentTimeMillis() - transferStartedAt > 180_000) {
+            if (System.currentTimeMillis() - transferStartedAt > 90_000) {
                 pendingTransfer = null
                 timedOutTransfer = trackId
             }
         }
+        transferProgress = pendingTransfer?.let { trackId -> readTransferProgress(trackId) }
         loading = false
+    }
+
+    /** Fraction of the running send, from the progress messages of the phone. */
+    private fun readTransferProgress(trackId: String): Float? {
+        val stored = getSharedPreferences("watch-transfer-progress", 0)
+            .getString(trackId, null) ?: return null
+        val entry = runCatching { JSONObject(stored) }.getOrNull() ?: return null
+        val total = entry.optLong("totalBytes")
+        if (total <= 0L) return null
+        val sent = entry.optLong("sentBytes")
+        return (sent.toDouble() / total.toDouble()).toFloat().coerceIn(0f, 1f)
     }
 
     private fun refreshConnectionState() {
@@ -274,6 +296,8 @@ class WatchCompanionActivity : ComponentActivity() {
         if (action != "transfer-track") {
             pendingRemoteCommandId = commandId
             pendingRemoteStartedAt = System.currentTimeMillis()
+            lastRemoteCommandId = commandId
+            remoteFailure = null
         }
         val command = JSONObject().apply {
             put("version", 1)
@@ -302,11 +326,12 @@ class WatchCompanionActivity : ComponentActivity() {
                 }
             }.onFailure {
                 handler.post {
-                    lastAck = JSONObject()
-                        .put("commandId", commandId)
-                        .put("result", "rejected")
-                        .put("reason", "unavailable")
-                    if (action == "transfer-track") pendingTransfer = null
+                    if (action == "transfer-track") {
+                        pendingTransfer = null
+                    } else if (pendingRemoteCommandId == commandId) {
+                        pendingRemoteCommandId = null
+                        remoteFailure = "Phone is not reachable. Check the connection."
+                    }
                 }
             }
         }.start()
@@ -342,10 +367,10 @@ private fun WatchCompanionScreen(
     phoneConnected: Boolean,
     selectedTrack: SavedWatchTrack?,
     pendingTransfer: String?,
+    transferProgress: Float?,
     timedOutTransfer: String?,
     lastAck: JSONObject?,
-    pendingRemoteCommandId: String?,
-    latestCommandId: String?,
+    remoteFailure: String?,
     phonePlaying: Boolean,
     localPlaying: Boolean,
     loading: Boolean,
@@ -414,7 +439,7 @@ private fun WatchCompanionScreen(
                         Spacer(Modifier.height(4.dp))
                         TransportRow(
                             playing = phoneStatus == "playing",
-                            enabled = phoneConnected && pendingRemoteCommandId == null,
+                            enabled = phoneConnected,
                             onPrevious = { onRemoteAction("previous", null) },
                             onPlayPause = {
                                 onRemoteAction(if (phoneStatus == "playing") "pause" else "play", null)
@@ -425,10 +450,14 @@ private fun WatchCompanionScreen(
                 } else {
                     EmptyPanel(
                         if (phoneConnected) "Nothing playing" else "Phone offline",
-                        if (phoneConnected) "Start a recitation on your phone, then control it here." else "Saved watch audio still plays without the phone.",
+                        if (phoneConnected) "Tap to open the phone controls." else "Saved watch audio still plays without the phone.",
+                        onClick = { onNavigate(WatchPage.REMOTE) },
                     )
                 }
                 ConnectionBadge(phoneConnected)
+                remoteFailure?.let { failure ->
+                    Text(failure, color = palette.error, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
+                }
                 if (failedTransfers.isNotEmpty()) {
                     Text("${failedTransfers.size} transfer${if (failedTransfers.size == 1) "" else "s"} need attention", color = palette.error, style = MaterialTheme.typography.bodySmall)
                 }
@@ -465,11 +494,17 @@ private fun WatchCompanionScreen(
                     }
                     phoneOnlyTracks.take(12).forEach { track ->
                         val active = pendingTransfer == track.trackId
+                        val progress = if (active) transferProgress else null
                         TrackCard(
                             title = track.surahName,
                             subtitle = track.reciterName,
-                            status = if (active) "SENDING" else "SEND TO WATCH",
+                            status = if (active) {
+                                "SENDING${progress?.let { " · ${(it * 100).toInt()}%" }.orEmpty()}"
+                            } else {
+                                "SEND TO WATCH"
+                            },
                             actionGlyph = WatchGlyph.DOWNLOAD,
+                            progress = progress,
                             enabled = !active && phoneConnected,
                             onClick = { if (!active) onTransfer(track.trackId) },
                             onAction = { if (!active) onTransfer(track.trackId) },
@@ -497,7 +532,9 @@ private fun WatchCompanionScreen(
                     }
                 }
                 val failure = failedTransfers.firstOrNull { it.watchStatus != "transferring" }
-                val retryTrackId = timedOutTransfer ?: failure?.trackId
+                // A running send must not show the old failure panel for the same track.
+                val retryTrackId = timedOutTransfer
+                    ?: failure?.trackId?.takeIf { it != pendingTransfer }
                 if (retryTrackId != null) {
                     val track = phoneLibrary?.tracks?.firstOrNull { it.trackId == retryTrackId }
                     val failed = failure?.takeIf { it.trackId == retryTrackId }
@@ -511,7 +548,8 @@ private fun WatchCompanionScreen(
                     }
                 }
                 if (pendingTransfer != null) {
-                    Text("Waiting for watch confirmation", style = MaterialTheme.typography.bodySmall, color = palette.onSurfaceVariant, textAlign = TextAlign.Center)
+                    val percent = transferProgress?.let { " ${(it * 100).toInt()}%" }.orEmpty()
+                    Text("Sending to watch$percent", style = MaterialTheme.typography.bodySmall, color = palette.onSurfaceVariant, textAlign = TextAlign.Center)
                 }
             }
             WatchPage.PLAYER -> {
@@ -540,10 +578,11 @@ private fun WatchCompanionScreen(
             WatchPage.REMOTE -> {
                 BackLink("HOME") { onNavigate(WatchPage.HOME) }
                 Eyebrow(if (phoneHasTrack) "PLAYING ON PHONE" else "PHONE PLAYBACK")
+                remoteFailure?.let { failure ->
+                    Text(failure, color = palette.error, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
+                }
                 if (!phoneConnected) {
                     EmptyPanel("Phone unavailable", "Reconnect the paired phone. Watch downloads remain available offline.")
-                } else if (pendingRemoteCommandId != null) {
-                    StatusPanel("WAITING FOR PHONE", "Your control was sent. Waiting for the phone to confirm it.", palette.primary)
                 }
                 Text(
                     phoneTrack?.optString("surahName")?.takeIf { !it.isNullOrBlank() } ?: "No active recitation",
@@ -571,15 +610,12 @@ private fun WatchCompanionScreen(
                 }
                 TransportRow(
                     playing = phoneStatus == "playing",
-                    enabled = phoneConnected && pendingRemoteCommandId == null,
+                    enabled = phoneConnected,
                     onPrevious = { onRemoteAction("previous", null) },
                     onPlayPause = { onRemoteAction(if (phoneStatus == "playing") "pause" else "play", null) },
                     onNext = { onRemoteAction("next", null) },
                 )
                 WatchButton("Manage audio on watch") { onNavigate(WatchPage.LIBRARY) }
-                lastAck?.takeIf { it.optString("commandId") == latestCommandId && it.optString("result") == "rejected" }?.let { ack ->
-                    Text("Phone did not accept the command · ${ack.optString("reason")}", color = palette.error, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
-                }
             }
             WatchPage.OUTPUT -> {
                 BackLink("PLAYER") { onNavigate(WatchPage.PLAYER) }
@@ -701,6 +737,7 @@ private fun TrackCard(
     status: String,
     actionGlyph: WatchGlyph,
     enabled: Boolean,
+    progress: Float? = null,
     onClick: () -> Unit,
     onAction: () -> Unit,
 ) {
@@ -710,7 +747,11 @@ private fun TrackCard(
             .fillMaxWidth()
             .clip(RoundedCornerShape(15.dp))
             .background(palette.surfaceContainer)
-            .border(1.dp, palette.outlineVariant, RoundedCornerShape(15.dp))
+            .border(
+                if (progress != null) 2.dp else 1.dp,
+                if (progress != null) palette.primary else palette.outlineVariant,
+                RoundedCornerShape(15.dp),
+            )
             .clickable(enabled = enabled, onClick = onClick)
             .padding(start = 11.dp, end = 8.dp, top = 9.dp, bottom = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -719,15 +760,47 @@ private fun TrackCard(
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(title, style = MaterialTheme.typography.bodyMedium, color = palette.onSurface, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(subtitle, style = MaterialTheme.typography.bodySmall, color = palette.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(status, style = MaterialTheme.typography.labelSmall, color = if (enabled) palette.primary else palette.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(status, style = MaterialTheme.typography.labelSmall, color = if (enabled || progress != null) palette.primary else palette.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        GlyphButton(
-            glyph = actionGlyph,
-            size = 32.dp,
-            enabled = enabled,
-            filled = true,
-            onClick = onAction,
-        )
+        if (progress != null) {
+            ProgressGlyph(glyph = actionGlyph, progress = progress)
+        } else {
+            GlyphButton(
+                glyph = actionGlyph,
+                size = 32.dp,
+                enabled = enabled,
+                filled = true,
+                onClick = onAction,
+            )
+        }
+    }
+}
+
+/** Ring border around the glyph that fills as the phone sends the file. */
+@Composable
+private fun ProgressGlyph(glyph: WatchGlyph, progress: Float) {
+    val palette = MaterialTheme.colorScheme
+    val size = 34.dp
+    Box(Modifier.size(size), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxSize()) {
+            val stroke = 3.dp.toPx()
+            val inset = stroke / 2f
+            drawCircle(
+                color = palette.outlineVariant,
+                radius = (this.size.minDimension - stroke) / 2f,
+                style = Stroke(stroke),
+            )
+            drawArc(
+                color = palette.primary,
+                startAngle = -90f,
+                sweepAngle = 360f * progress.coerceIn(0f, 1f),
+                useCenter = false,
+                topLeft = Offset(inset, inset),
+                size = Size(this.size.width - stroke, this.size.height - stroke),
+                style = Stroke(stroke, cap = StrokeCap.Round),
+            )
+        }
+        Canvas(Modifier.size(size * 0.38f)) { drawGlyph(glyph, palette.primary) }
     }
 }
 
@@ -770,8 +843,12 @@ private fun TransportRow(
 }
 
 @Composable
-private fun EmptyPanel(title: String, detail: String) {
-    WatchPanel {
+private fun EmptyPanel(
+    title: String,
+    detail: String,
+    onClick: (() -> Unit)? = null,
+) {
+    WatchPanel(onClick = onClick) {
         GlyphBadge(WatchGlyph.NOTE, size = 34.dp)
         Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
         Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)

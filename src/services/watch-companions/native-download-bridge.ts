@@ -20,6 +20,14 @@ let librarySessionId: string | null = null;
 let librarySequence = 0;
 let phoneStateSequence = 0;
 const completedCommands = new Map<string, WatchAcknowledgement>();
+// The WebView can receive a command before the player has mounted (page load,
+// reciter change). Hold those commands briefly instead of losing them to the
+// native 30 second timeout, then replay them when the player is listening.
+const PLAYBACK_QUEUE_TTL_MS = 20_000;
+const MAX_QUEUED_PLAYBACK_COMMANDS = 8;
+let playbackListenerReady = false;
+const queuedPlaybackCommands: { command: WatchCommand; receivedAt: number }[] =
+  [];
 
 type NativeDownloadBridge = {
   beginTrack(
@@ -38,6 +46,11 @@ type NativeDownloadBridge = {
     signal?: AbortSignal
   ): Promise<boolean>;
   cancelTrack(transferId: string): Promise<void>;
+  reportTransferProgress(
+    trackId: string,
+    sentBytes: number,
+    totalBytes: number | null
+  ): Promise<boolean>;
   publishLibrary(snapshotJson: string): Promise<boolean>;
   sendCommandResult(ackJson: string): Promise<boolean>;
 };
@@ -104,6 +117,10 @@ if (typeof window !== 'undefined') {
     const commandJson = (event as CustomEvent<string>).detail;
     const message = parseWatchMessage(commandJson);
     if (message?.type === 'command') void handleWatchCommand(message);
+  });
+  window.addEventListener('open-tarteel-watch-playback-ready', () => {
+    playbackListenerReady = true;
+    flushQueuedPlaybackCommands();
   });
 }
 
@@ -381,6 +398,14 @@ function createNativeDownloadBridge(): NativeDownloadBridge {
     cancelTrack: async (transferId) => {
       await sendNativeRequest({ method: 'cancelTrack', transferId });
     },
+    reportTransferProgress: (trackId, sentBytes, totalBytes) =>
+      sendNativeRequest({
+        method: 'reportTransferProgress',
+        trackId,
+        sentBytes,
+        // -1 tells the host the total size is unknown.
+        totalBytes: totalBytes ?? -1,
+      }),
     publishLibrary: (snapshotJson) =>
       sendNativeRequest({ method: 'publishLibrary', snapshotJson }),
     sendCommandResult: (ackJson) =>
@@ -397,6 +422,13 @@ async function handleWatchCommand(command: WatchCommand): Promise<void> {
   }
 
   if (command.action !== 'transfer-track') {
+    if (!playbackListenerReady) {
+      queuedPlaybackCommands.push({ command, receivedAt: Date.now() });
+      if (queuedPlaybackCommands.length > MAX_QUEUED_PLAYBACK_COMMANDS) {
+        queuedPlaybackCommands.shift();
+      }
+      return;
+    }
     window.dispatchEvent(
       new CustomEvent('open-tarteel-watch-playback-command', {
         detail: command,
@@ -417,13 +449,51 @@ async function handleWatchCommand(command: WatchCommand): Promise<void> {
     await acknowledgeWatchCommand(command, state, 'rejected', 'not-downloaded');
     return;
   }
-  const transferred = await stageWatchDownload(download);
+  // Report progress so the watch can show how much of the file arrived. One
+  // message per 500 ms or per 256 KB keeps the channel free for audio chunks.
+  let lastReportedAt = 0;
+  let lastReportedBytes = 0;
+  let reportedOnce = false;
+  const reportProgress = (sentBytes: number, totalBytes: number | null) => {
+    const finished =
+      totalBytes !== null && totalBytes > 0 && sentBytes >= totalBytes;
+    const now = Date.now();
+    // The first message shows the ring at once; later ones are throttled.
+    if (reportedOnce && !finished && now - lastReportedAt < 500) return;
+    if (reportedOnce && !finished && sentBytes - lastReportedBytes < 256 * 1024)
+      return;
+    reportedOnce = true;
+    lastReportedAt = now;
+    lastReportedBytes = sentBytes;
+    void window.OpenTarteelWatch?.reportTransferProgress(
+      download.trackId,
+      sentBytes,
+      totalBytes
+    );
+  };
+  const transferred = await stageWatchDownload(download, {
+    onProgress: ({ sentBytes, totalBytes }) =>
+      reportProgress(sentBytes, totalBytes),
+  });
   await acknowledgeWatchCommand(
     command,
     state,
     transferred ? 'accepted' : 'rejected',
     transferred ? undefined : 'unavailable'
   );
+}
+
+function flushQueuedPlaybackCommands(): void {
+  const now = Date.now();
+  while (queuedPlaybackCommands.length > 0) {
+    const entry = queuedPlaybackCommands.shift();
+    if (!entry || now - entry.receivedAt > PLAYBACK_QUEUE_TTL_MS) continue;
+    window.dispatchEvent(
+      new CustomEvent('open-tarteel-watch-playback-command', {
+        detail: entry.command,
+      })
+    );
+  }
 }
 
 function emptyPhoneState(): Omit<

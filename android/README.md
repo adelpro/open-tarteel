@@ -8,6 +8,9 @@ an origin-scoped `OpenTarteelNative` transport for the download bridge.
 For build, emulator installation, pairing, and usage instructions, see
 [`docs/watch-companions/android-emulator.md`](../docs/watch-companions/android-emulator.md).
 
+From the repository root, run `yarn android:build` to build both debug APKs.
+Use `yarn android:build:phone` or `yarn android:build:wear` to build one app.
+
 ## Current implementation
 
 - The PWA enumerates only cached tracks that still exist in `quran-offline-downloads`.
@@ -27,10 +30,12 @@ For build, emulator installation, pairing, and usage instructions, see
 - The Wear launcher includes local library, transfer and retry states, local
   playback controls, phone playback commands, and output-selection guidance.
 
-Remaining native work includes binding command acknowledgements to the visible
-request, exposing playback state and seek progress in the watch UI, using the
-system media output chooser, and exercising transfers and background playback
-on paired physical devices. The screen flow follows the approved
+Remote playback commands run on the phone without an approval step. The watch
+shows the accepted state, or a short failure note when the phone rejects the
+command or does not answer. Remaining native work includes live phone playback
+updates and seek progress in the watch UI, using the system media output
+chooser, and exercising transfers and background playback on paired physical
+devices. The screen flow follows the approved
 `../docs/watch-companions/flow.html`.
 
 The production app URL is currently configured in `phone/src/main/java/us/quran/tarteel/watchhost/PhoneActivity.kt`.

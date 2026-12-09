@@ -25,6 +25,7 @@ private val APP_ORIGIN = "${APP_URI.scheme}://${APP_URI.authority}"
 class PhoneActivity : Activity() {
     private val bridgeExecutor = Executors.newSingleThreadExecutor()
     private val transferExecutor = Executors.newSingleThreadExecutor()
+    private val progressExecutor = Executors.newSingleThreadExecutor()
     private lateinit var webView: WebView
     private lateinit var downloadStager: DownloadStager
     private var webPageReady = false
@@ -42,14 +43,32 @@ class PhoneActivity : Activity() {
             },
             onLibrarySnapshot = { snapshot ->
                 Log.i("TarteelPhone", "Publishing watch library page")
-                WearLibraryTransfer.publish(this, snapshot)
+                runCatching { WearLibraryTransfer.publish(this, snapshot) }
+                    .onSuccess { Log.i("TarteelPhone", "Published watch library page") }
+                    .onFailure { Log.e("TarteelPhone", "Watch library publish failed", it) }
             },
             onCommandResult = { ackJson ->
                 WearCommandReplies.reply(this, ackJson)
             },
+            onTransferProgress = { trackId, sentBytes, totalBytes ->
+                // Off the bridge thread so the pending web request is answered at once.
+                progressExecutor.execute {
+                    runCatching {
+                        WearTrackTransfer.reportProgress(
+                            this,
+                            trackId,
+                            sentBytes,
+                            totalBytes,
+                        )
+                    }
+                }
+            },
         )
         downloadStager.removeIncompleteTransfers()
         currentActivity = this
+
+        // Debug builds only: lets `adb forward` + chrome://inspect read the page.
+        if (BuildConfig.DEBUG) WebView.setWebContentsDebuggingEnabled(true)
 
         webView = WebView(this).apply {
             settings.javaScriptEnabled = true
@@ -177,6 +196,7 @@ class PhoneActivity : Activity() {
         if (currentActivity === this) currentActivity = null
         bridgeExecutor.shutdownNow()
         transferExecutor.shutdown()
+        progressExecutor.shutdown()
         downloadStager.removeIncompleteTransfers()
         webView.destroy()
         super.onDestroy()

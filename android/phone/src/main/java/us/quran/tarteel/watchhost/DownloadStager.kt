@@ -21,6 +21,8 @@ class DownloadStager(
     private val onTrackStaged: (transferId: String) -> Unit = {},
     private val onLibrarySnapshot: (snapshotJson: String) -> Unit = {},
     private val onCommandResult: (ackJson: String) -> Unit = {},
+    private val onTransferProgress: (trackId: String, sentBytes: Long, totalBytes: Long) -> Unit =
+        { _, _, _ -> },
 ) {
     private val directory = File(filesDirectory, STAGING_DIRECTORY).apply { mkdirs() }
     private val active = mutableMapOf<String, ActiveTransfer>()
@@ -56,6 +58,26 @@ class DownloadStager(
                 ?: return response(requestId, ok = false)
             return runCatching {
                 onCommandResult(ackJson)
+                response(requestId, ok = true)
+            }.getOrElse { response(requestId, ok = false) }
+        }
+        if (method == "reportTransferProgress") {
+            if (!hasOnlyKeys(
+                    request,
+                    setOf("requestId", "method", "trackId", "sentBytes", "totalBytes"),
+                )
+            ) {
+                return response(requestId, ok = false)
+            }
+            val trackId = (request.opt("trackId") as? String)
+                ?.takeIf { it.isNotBlank() && it.length <= 200 }
+                ?: return response(requestId, ok = false)
+            val sentBytes = (request.opt("sentBytes") as? Number)?.toLong()
+                ?.takeIf { it >= 0 } ?: return response(requestId, ok = false)
+            val totalBytes = (request.opt("totalBytes") as? Number)?.toLong()
+                ?: return response(requestId, ok = false)
+            return runCatching {
+                onTransferProgress(trackId, sentBytes, totalBytes)
                 response(requestId, ok = true)
             }.getOrElse { response(requestId, ok = false) }
         }

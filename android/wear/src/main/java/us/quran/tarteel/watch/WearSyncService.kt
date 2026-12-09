@@ -2,6 +2,7 @@ package us.quran.tarteel.watch
 
 import android.net.Uri
 import android.os.StatFs
+import android.util.Log
 import com.google.android.gms.tasks.Tasks
 import com.google.android.gms.wearable.DataEvent
 import com.google.android.gms.wearable.DataEventBuffer
@@ -19,6 +20,8 @@ import org.json.JSONObject
 private const val TRANSFER_PATH_PREFIX = "/watch-companions/v1/transfers/"
 private const val LIBRARY_PATH_PREFIX = "/watch-companions/v1/library/"
 private const val ACK_PATH = "/watch-companions/v1/ack"
+private const val PROGRESS_PATH = "/watch-companions/v1/transfer-progress"
+private const val PROGRESS_PREFERENCES = "watch-transfer-progress"
 private const val LIBRARY_DIRECTORY = "watch-library"
 private const val MIN_FREE_BYTES = 64L * 1024L * 1024L
 private const val MAX_TRACK_BYTES = 2L * 1024L * 1024L * 1024L
@@ -41,6 +44,7 @@ class WearSyncService : WearableListenerService() {
             item
         }
         dataEvents.release()
+        Log.i("TarteelWear", "Data layer changed: ${changes.size} item(s)")
         changes.forEach { item ->
             ioExecutor.execute {
                 when {
@@ -52,7 +56,39 @@ class WearSyncService : WearableListenerService() {
     }
 
     override fun onMessageReceived(messageEvent: MessageEvent) {
-        if (messageEvent.path != ACK_PATH) return
+        when (messageEvent.path) {
+            ACK_PATH -> storeAcknowledgement(messageEvent)
+            PROGRESS_PATH -> storeTransferProgress(messageEvent)
+        }
+    }
+
+    /** Keeps the newest send progress per track so the screen can draw it. */
+    private fun storeTransferProgress(messageEvent: MessageEvent) {
+        val progress = runCatching {
+            JSONObject(messageEvent.data.toString(Charsets.UTF_8))
+        }.getOrNull() ?: return
+        val trackId = (progress.opt("trackId") as? String)
+            ?.takeIf { it.isNotBlank() && it.length <= 200 }
+            ?: return
+        val sentBytes = (progress.opt("sentBytes") as? Number)?.toLong()
+            ?.takeIf { it >= 0 } ?: return
+        val totalBytes = (progress.opt("totalBytes") as? Number)?.toLong()
+            ?: return
+        if (progress.optInt("version") != 1 ||
+            progress.optString("type") != "transfer-progress"
+        ) return
+        val entry = JSONObject().apply {
+            put("trackId", trackId)
+            put("sentBytes", sentBytes)
+            put("totalBytes", totalBytes)
+            put("updatedAt", System.currentTimeMillis())
+        }
+        getSharedPreferences(PROGRESS_PREFERENCES, 0).edit()
+            .putString(trackId, entry.toString())
+            .apply()
+    }
+
+    private fun storeAcknowledgement(messageEvent: MessageEvent) {
         val acknowledgement = runCatching {
             JSONObject(messageEvent.data.toString(Charsets.UTF_8))
         }.getOrNull() ?: return
@@ -69,6 +105,7 @@ class WearSyncService : WearableListenerService() {
     }
 
     private fun receiveLibrary(item: com.google.android.gms.wearable.DataItem) {
+        Log.i("TarteelWear", "Library page received: ${item.uri.path}")
         val pageText = item.uri.path?.removePrefix(LIBRARY_PATH_PREFIX) ?: return
         val page = pageText.toIntOrNull()?.takeIf { it >= 0 } ?: run {
             deleteDataItem(item.uri)
@@ -81,6 +118,7 @@ class WearSyncService : WearableListenerService() {
             return
         }
         if (!isValidLibrarySnapshot(snapshot) || snapshot.optInt("page") != page) {
+            Log.w("TarteelWear", "Rejected library page $page")
             deleteDataItem(item.uri)
             return
         }
@@ -98,6 +136,7 @@ class WearSyncService : WearableListenerService() {
             }
         }
         File(phoneLibrary, "$page.json").writeText(snapshot.toString())
+        Log.i("TarteelWear", "Saved library page $page with ${snapshot.optJSONArray("tracks")?.length() ?: 0} track(s)")
         deleteDataItem(item.uri)
     }
 
