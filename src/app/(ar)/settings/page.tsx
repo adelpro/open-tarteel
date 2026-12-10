@@ -24,6 +24,8 @@ import {
   enabledSourcesAtom,
   scriptureFontAtom,
   spectrumEnabledAtom,
+  timingReportAtom,
+  unauditedHafsFollowAlongAtom,
   visualizerModelAtom,
   warshFollowAlongAtom,
   warshScriptureFontAtom,
@@ -94,6 +96,8 @@ export default function SettingsPage() {
   const [spectrumEnabled, setSpectrumEnabled] = useAtom(spectrumEnabledAtom);
   const [ahkamTags, setAhkamTags] = useAtom(ahkamTagsAtom);
   const [, setWarshFollowAlong] = useAtom(warshFollowAlongAtom);
+  const [, setUnauditedHafsFollowAlong] = useAtom(unauditedHafsFollowAlongAtom);
+  const [, setTimingReport] = useAtom(timingReportAtom);
   const [scriptureFont, setScriptureFont] = useAtom(scriptureFontAtom);
   const [warshScriptureFont, setWarshScriptureFont] = useAtom(
     warshScriptureFontAtom
@@ -107,6 +111,8 @@ export default function SettingsPage() {
   const [warshFontChoice, setWarshFontChoice] =
     useState<ScriptureFont>(warshScriptureFont);
   const [warshEnabledChoice, setWarshEnabledChoice] = useState(false);
+  const [unauditedHafsChoice, setUnauditedHafsChoice] = useState(false);
+  const [timingReportChoice, setTimingReportChoice] = useState(false);
   const [leadChoice, setLeadChoice] =
     useState<WordAnticipationMs>(wordAnticipation);
   const [mounted, setMounted] = useState(false);
@@ -153,6 +159,34 @@ export default function SettingsPage() {
       }
     }
 
+    const rawUnauditedHafs = localStorage.getItem(
+      'unaudited-hafs-follow-along'
+    );
+    if (rawUnauditedHafs !== null) {
+      try {
+        const stored: unknown = JSON.parse(rawUnauditedHafs);
+        if (typeof stored === 'boolean') {
+          setUnauditedHafsChoice(stored);
+          setUnauditedHafsFollowAlong(stored);
+        }
+      } catch {
+        // Ignore corrupt storage; the atom's own guard does the same.
+      }
+    }
+
+    const rawTimingReport = localStorage.getItem('timing-report');
+    if (rawTimingReport !== null) {
+      try {
+        const stored: unknown = JSON.parse(rawTimingReport);
+        if (typeof stored === 'boolean') {
+          setTimingReportChoice(stored);
+          setTimingReport(stored);
+        }
+      } catch {
+        // Ignore corrupt storage; the atom's own guard does the same.
+      }
+    }
+
     const rawLead = localStorage.getItem('word-anticipation');
     if (rawLead !== null) {
       const stored = Number(rawLead);
@@ -163,6 +197,8 @@ export default function SettingsPage() {
     }
   }, [
     setScriptureFont,
+    setTimingReport,
+    setUnauditedHafsFollowAlong,
     setWarshFollowAlong,
     setWarshScriptureFont,
     setWordAnticipation,
@@ -181,6 +217,16 @@ export default function SettingsPage() {
   const chooseWarshEnabled = (value: boolean) => {
     setWarshEnabledChoice(value);
     setWarshFollowAlong(value);
+  };
+
+  const chooseUnauditedHafs = (value: boolean) => {
+    setUnauditedHafsChoice(value);
+    setUnauditedHafsFollowAlong(value);
+  };
+
+  const chooseTimingReport = (value: boolean) => {
+    setTimingReportChoice(value);
+    setTimingReport(value);
   };
 
   const chooseLead = (value: WordAnticipationMs) => {
@@ -481,6 +527,50 @@ export default function SettingsPage() {
                 label={formatMessage({
                   id: 'settings.warshFollowAlong',
                   defaultMessage: 'Warsh follow-along (experimental)',
+                })}
+              />
+            </Row>
+
+            <Row
+              label={formatMessage({
+                id: 'settings.unauditedHafsFollowAlong',
+                defaultMessage:
+                  'Allow unaudited Hafs recitations (experimental)',
+              })}
+              description={formatMessage({
+                id: 'settings.unauditedHafsFollowAlongDescription',
+                defaultMessage:
+                  'Off by default. Enables word-by-word follow-along for unaudited Hafs recitations with an experimental warning.',
+              })}
+            >
+              <Switch
+                checked={mounted ? unauditedHafsChoice : false}
+                onCheckedChange={chooseUnauditedHafs}
+                label={formatMessage({
+                  id: 'settings.unauditedHafsFollowAlong',
+                  defaultMessage:
+                    'Allow unaudited Hafs recitations (experimental)',
+                })}
+              />
+            </Row>
+
+            <Row
+              label={formatMessage({
+                id: 'settings.timingReport',
+                defaultMessage: 'Timing report',
+              })}
+              description={formatMessage({
+                id: 'settings.timingReportDescription',
+                defaultMessage:
+                  'Off by default. Adds Copy details and Report timing actions to the follow-along panel.',
+              })}
+            >
+              <Switch
+                checked={mounted ? timingReportChoice : false}
+                onCheckedChange={chooseTimingReport}
+                label={formatMessage({
+                  id: 'settings.timingReport',
+                  defaultMessage: 'Timing report',
                 })}
               />
             </Row>

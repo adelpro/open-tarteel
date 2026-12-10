@@ -6,6 +6,7 @@ import { useIntl } from 'react-intl';
 
 import { AhkamRuleKey } from '@/components/ahkam-rule-key';
 import { QuranLine, type QuranLineWord } from '@/components/quran-line';
+import Tag from '@/components/ui/tag';
 import {
   fontForRiwaya,
   SCRIPTURE_FONT_METRICS,
@@ -13,6 +14,7 @@ import {
 import {
   ahkamTagsAtom,
   scriptureFontAtom,
+  timingReportAtom,
   warshScriptureFontAtom,
   wordAnticipationAtom,
 } from '@/jotai/atom';
@@ -49,11 +51,14 @@ import { cn } from '@/utils';
 export interface FollowAlongPanelProps {
   /** The player's audio element, read only for its clock. */
   audio: HTMLAudioElement | null;
+  reciterId?: string;
+  reciterName?: string;
   source: LinkSource;
   moshafId: string;
   /** 1-based surah number. */
   surah: number;
   riwaya: Riwaya;
+  isExperimental?: boolean;
   className?: string;
 }
 
@@ -71,14 +76,18 @@ type TimingBody = {
  */
 export function FollowAlongPanel({
   audio,
+  reciterId,
+  reciterName,
   source,
   moshafId,
   surah,
   riwaya,
+  isExperimental = false,
   className,
 }: FollowAlongPanelProps) {
   const { formatMessage, locale } = useIntl();
   const showAhkam = useAtomValue(ahkamTagsAtom);
+  const timingReportEnabled = useAtomValue(timingReportAtom);
   const hafsFont = useAtomValue(scriptureFontAtom);
   const warshFont = useAtomValue(warshScriptureFontAtom);
   const scriptureFont = fontForRiwaya(riwaya, hafsFont, warshFont);
@@ -98,6 +107,15 @@ export function FollowAlongPanel({
     stored: number | null;
     fallback: boolean;
   }>({ ayah: 1, providerAyah: 1, stored: null, fallback: false });
+  const [copied, setCopied] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportDirection, setReportDirection] = useState<
+    'early' | 'late' | 'other'
+  >('early');
+  const [reportComment, setReportComment] = useState('');
+  const [reportStatus, setReportStatus] = useState<
+    'idle' | 'sending' | 'sent' | 'error'
+  >('idle');
 
   useEffect(() => {
     const controller = new AbortController();
@@ -323,11 +341,100 @@ export function FollowAlongPanel({
         { ayah: active.ayah }
       );
 
+  const buildReportSnapshot = () => {
+    const positionMs = audio ? Math.round(audio.currentTime * 1000) : 0;
+    const seconds = Math.floor(positionMs / 1000);
+    const deepLink = reciterId
+      ? `/reciter/${encodeURIComponent(reciterId)}?moshafId=${encodeURIComponent(
+          moshafId
+        )}&surah=${surah}&t=${seconds}`
+      : `/reciter/${encodeURIComponent(moshafId)}?surah=${surah}&t=${seconds}`;
+
+    return {
+      source,
+      moshafId,
+      surah,
+      ayah: active.ayah,
+      wordIndex: active.stored,
+      positionMs,
+      leadMs: wordAnticipation,
+      direction: reportDirection,
+      comment: reportComment,
+      deepLink,
+      seconds,
+    };
+  };
+
+  const handleCopyDetails = async () => {
+    const snapshot = buildReportSnapshot();
+    const lines = [
+      reciterName ? `Reciter: ${reciterName}` : null,
+      `Source: ${snapshot.source}`,
+      `Moshaf: ${snapshot.moshafId}`,
+      `Surah: ${snapshot.surah}, Ayah: ${snapshot.ayah}, Word: ${
+        snapshot.wordIndex ?? 'none'
+      }`,
+      `Position: ${snapshot.positionMs} ms, Lead: ${snapshot.leadMs} ms`,
+      `Direction: ${snapshot.direction}`,
+      `Link: [Open at ${snapshot.seconds}s](${snapshot.deepLink})`,
+    ].filter((line): line is string => line !== null);
+
+    try {
+      await navigator.clipboard.writeText(lines.join('\n'));
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Clipboard unavailable (e.g. non-secure context).
+    }
+  };
+
+  const handleSubmitReport = async (event: React.FormEvent) => {
+    event.preventDefault();
+    const snapshot = buildReportSnapshot();
+    setReportStatus('sending');
+    try {
+      const response = await fetch('/api/report-timing', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          source: snapshot.source,
+          moshafId: snapshot.moshafId,
+          surah: snapshot.surah,
+          ayah: snapshot.ayah,
+          wordIndex: snapshot.wordIndex,
+          positionMs: snapshot.positionMs,
+          leadMs: snapshot.leadMs,
+          direction: snapshot.direction,
+          comment: snapshot.comment,
+          deepLink: snapshot.deepLink,
+        }),
+      });
+      if (!response.ok) {
+        setReportStatus('error');
+        return;
+      }
+      setReportStatus('sent');
+      setReportComment('');
+    } catch {
+      setReportStatus('error');
+    }
+  };
+
   return (
     <section
       dir="rtl"
       className={cn('flex w-full flex-col gap-2 px-3 pb-2', className)}
     >
+      {isExperimental ? (
+        <div className="flex justify-end">
+          <Tag variant="status" tone="warning" size="xs">
+            {formatMessage({
+              id: 'followAlong.experimentalBadge',
+              defaultMessage: 'Experimental',
+            })}
+          </Tag>
+        </div>
+      ) : null}
       {status === 'loading' && (
         <p className="text-xs text-ink-muted">
           {formatMessage({
@@ -364,6 +471,129 @@ export function FollowAlongPanel({
                 groups={ahkamProfile.groups}
                 locale={locale === 'ar' ? 'ar' : 'en'}
               />
+            </div>
+          ) : null}
+          {timingReportEnabled ? (
+            <div
+              dir={locale === 'ar' ? 'rtl' : 'ltr'}
+              className="mt-2 flex flex-col gap-2 border-t border-border pt-2 text-[12px]"
+            >
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => void handleCopyDetails()}
+                  className="focus-ring font-medium rounded-control border border-border bg-surface px-2.5 py-1 text-ink-muted transition-colors hover:bg-surface-sunken hover:text-ink"
+                >
+                  {copied
+                    ? formatMessage({
+                        id: 'followAlong.copied',
+                        defaultMessage: 'Copied',
+                      })
+                    : formatMessage({
+                        id: 'followAlong.copyDetails',
+                        defaultMessage: 'Copy details',
+                      })}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setReportOpen((previous) => !previous);
+                    setReportStatus('idle');
+                  }}
+                  aria-expanded={reportOpen}
+                  className="focus-ring font-medium rounded-control border border-border bg-surface px-2.5 py-1 text-ink-muted transition-colors hover:bg-surface-sunken hover:text-ink"
+                >
+                  {formatMessage({
+                    id: 'followAlong.reportTiming',
+                    defaultMessage: 'Report timing',
+                  })}
+                </button>
+              </div>
+              {reportOpen ? (
+                <form
+                  onSubmit={(event) => void handleSubmitReport(event)}
+                  className="flex flex-col gap-2 rounded-[10px] border border-border bg-surface-sunken p-2.5"
+                >
+                  <div className="flex flex-wrap items-center gap-2">
+                    <label className="text-ink-muted">
+                      {formatMessage({
+                        id: 'followAlong.reportDirection',
+                        defaultMessage: 'Timing issue',
+                      })}
+                    </label>
+                    <select
+                      value={reportDirection}
+                      onChange={(event) =>
+                        setReportDirection(
+                          event.target.value as 'early' | 'late' | 'other'
+                        )
+                      }
+                      className="rounded-control border border-border bg-surface px-2 py-1 text-ink"
+                    >
+                      <option value="early">
+                        {formatMessage({
+                          id: 'followAlong.reportDirection.early',
+                          defaultMessage: 'Too early',
+                        })}
+                      </option>
+                      <option value="late">
+                        {formatMessage({
+                          id: 'followAlong.reportDirection.late',
+                          defaultMessage: 'Too late',
+                        })}
+                      </option>
+                      <option value="other">
+                        {formatMessage({
+                          id: 'followAlong.reportDirection.other',
+                          defaultMessage: 'Other',
+                        })}
+                      </option>
+                    </select>
+                  </div>
+                  <input
+                    type="text"
+                    maxLength={2000}
+                    value={reportComment}
+                    onChange={(event) => setReportComment(event.target.value)}
+                    placeholder={formatMessage({
+                      id: 'followAlong.reportCommentPlaceholder',
+                      defaultMessage: 'Optional note about the mismatch',
+                    })}
+                    className="rounded-control border border-border bg-surface px-2.5 py-1.5 text-ink placeholder:text-ink-muted"
+                  />
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-ink-muted">
+                      {reportStatus === 'sent'
+                        ? formatMessage({
+                            id: 'followAlong.reportSent',
+                            defaultMessage: 'Report sent. Thank you!',
+                          })
+                        : reportStatus === 'error'
+                          ? formatMessage({
+                              id: 'followAlong.reportError',
+                              defaultMessage:
+                                'Could not send report. Try Copy details instead.',
+                            })
+                          : null}
+                    </span>
+                    <button
+                      type="submit"
+                      disabled={reportStatus === 'sending'}
+                      className="focus-ring rounded-control bg-primary px-3 py-1 font-bold text-on-primary transition-colors hover:bg-primary-hover disabled:opacity-50"
+                    >
+                      {reportStatus === 'sending'
+                        ? formatMessage({
+                            id: 'followAlong.reportSending',
+                            defaultMessage: 'Sending…',
+                          })
+                        : formatMessage({
+                            id: 'followAlong.reportSubmit',
+                            defaultMessage: 'Send report',
+                          })}
+                    </button>
+                  </div>
+                </form>
+              ) : null}
             </div>
           ) : null}
         </>

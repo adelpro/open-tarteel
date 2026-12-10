@@ -131,6 +131,10 @@ export const filtersRiwayatOpenAtom = createAtomWithStorage<boolean>(
   'filters-riwayat-open',
   true
 );
+export const filtersProvidersOpenAtom = createAtomWithStorage<boolean>(
+  'filters-providers-open',
+  true
+);
 
 export type PlayerMode = 'listening' | 'tahfeez';
 
@@ -176,6 +180,20 @@ export const followAlongLineAtom = createAtomWithStorage<boolean>(
 /** Warsh follow-along is experimental and off until the reader opts in. */
 export const warshFollowAlongAtom = createAtomWithStorage<boolean>(
   'warsh-follow-along',
+  false,
+  { getOnInit: true }
+);
+
+/** Unaudited Hafs follow-along is experimental and off until the reader opts in. */
+export const unauditedHafsFollowAlongAtom = createAtomWithStorage<boolean>(
+  'unaudited-hafs-follow-along',
+  false,
+  { getOnInit: true }
+);
+
+/** Timing report footer inside FollowAlongPanel; off until the reader opts in. */
+export const timingReportAtom = createAtomWithStorage<boolean>(
+  'timing-report',
   false,
   { getOnInit: true }
 );

@@ -195,6 +195,29 @@ const allowlistKey = (moshaf: Pick<Moshaf, 'id' | 'recitationCode'>): string =>
   moshaf.recitationCode ?? moshaf.id;
 
 /**
+ * Whether a Hafs recitation is unaudited (either explicitly excluded or missing
+ * from the audited MP3Quran v4 allowlist).
+ */
+export const isUnauditedHafsRecitation = (
+  source?: LinkSource | null,
+  moshaf?:
+    | (Pick<Moshaf, 'id' | 'riwaya' | 'hasTimings' | 'recitationCode'> & {
+        name?: string;
+      })
+    | null
+): boolean => {
+  if (!source || !moshaf) return false;
+  if (getCapabilities(source).timing !== 'word') return false;
+  if (moshaf.riwaya !== Riwaya.Hafs || moshaf.hasTimings === false)
+    return false;
+  return (
+    FOLLOW_ALONG_EXCLUDED_IDS.has(`${source}:${moshaf.id}`) ||
+    (source === LinkSource.MP3QURAN_V4 &&
+      !FOLLOW_ALONG_V4_RECITER_IDS.has(allowlistKey(moshaf)))
+  );
+};
+
+/**
  * Why the mode cannot run, or null when it can. Ordered so the most basic
  * reason wins: connectivity, then the provider, then the riwayah, then the
  * specific recording.
@@ -216,7 +239,8 @@ export const followAlongBlockReason = (
     | null,
   online = true,
   warshEnabled = false,
-  hasOfflineTimings = false
+  hasOfflineTimings = false,
+  unauditedHafsEnabled = false
 ): FollowAlongBlock => {
   if (!online && !hasOfflineTimings) return 'offline';
   if (!source || !moshaf) return 'provider';
@@ -235,10 +259,14 @@ export const followAlongBlockReason = (
   }
   if (moshaf.riwaya !== Riwaya.Hafs) return 'not-hafs';
   if (moshaf.hasTimings === false) return 'no-timings';
-  if (FOLLOW_ALONG_EXCLUDED_IDS.has(`${source}:${moshaf.id}`)) {
+  if (
+    !unauditedHafsEnabled &&
+    FOLLOW_ALONG_EXCLUDED_IDS.has(`${source}:${moshaf.id}`)
+  ) {
     return 'unaudited';
   }
   if (
+    !unauditedHafsEnabled &&
     source === LinkSource.MP3QURAN_V4 &&
     !FOLLOW_ALONG_V4_RECITER_IDS.has(allowlistKey(moshaf))
   ) {
@@ -250,7 +278,24 @@ export const followAlongBlockReason = (
 export const canUseFollowAlong = (
   source?: LinkSource | null,
   moshaf?:
-    (Pick<Moshaf, 'id' | 'riwaya' | 'hasTimings'> & { name?: string }) | null,
-  warshEnabled = false
+    | (Pick<
+        Moshaf,
+        | 'id'
+        | 'riwaya'
+        | 'hasTimings'
+        | 'recitationCode'
+        | 'tariqCode'
+        | 'tariqName'
+      > & { name?: string })
+    | null,
+  warshEnabled = false,
+  unauditedHafsEnabled = false
 ): boolean =>
-  followAlongBlockReason(source, moshaf, true, warshEnabled) === null;
+  followAlongBlockReason(
+    source,
+    moshaf,
+    true,
+    warshEnabled,
+    false,
+    unauditedHafsEnabled
+  ) === null;

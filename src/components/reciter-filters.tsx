@@ -5,7 +5,14 @@ import React, { useEffect, useId, useRef, useState } from 'react';
 import { MdClose, MdExpandMore, MdTune } from 'react-icons/md';
 import { useIntl } from 'react-intl';
 
-import { filtersRiwayatOpenAtom, filtersSourcesOpenAtom } from '@/jotai/atom';
+import { SOURCE_LABEL_IDS } from '@/constants';
+import {
+  enabledSourcesAtom,
+  filtersProvidersOpenAtom,
+  filtersRiwayatOpenAtom,
+  filtersSourcesOpenAtom,
+} from '@/jotai/atom';
+import { isMp3QuranV4Enabled } from '@/services/reciters/flags';
 import { LinkSource, Riwaya } from '@/types';
 import { cn } from '@/utils';
 
@@ -29,6 +36,14 @@ type Props = {
   resultCount: number;
 };
 
+const GLOBAL_PROVIDERS: LinkSource[] = [
+  LinkSource.QURAN_FOUNDATION,
+  ...(isMp3QuranV4Enabled() ? [LinkSource.MP3QURAN_V4] : []),
+  LinkSource.MP3QURAN,
+  LinkSource.ITQAN,
+  LinkSource.QURANAI,
+];
+
 /**
  * One disclosure instead of two rows of filter chips. The sheet holds grouped
  * multi-select lists, so the reciter list itself stays scannable.
@@ -50,6 +65,8 @@ export default function ReciterFilters({
   const [open, setOpen] = useState(false);
   const [sourcesOpen, setSourcesOpen] = useAtom(filtersSourcesOpenAtom);
   const [riwayatOpen, setRiwayatOpen] = useAtom(filtersRiwayatOpenAtom);
+  const [providersOpen, setProvidersOpen] = useAtom(filtersProvidersOpenAtom);
+  const [enabledSources, setEnabledSources] = useAtom(enabledSourcesAtom);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
@@ -72,6 +89,23 @@ export default function ReciterFilters({
         ? selectedSources.filter((value) => value !== source)
         : [...selectedSources, source]
     );
+  };
+
+  const enabledVisibleCount = GLOBAL_PROVIDERS.filter((source) =>
+    enabledSources.includes(source)
+  ).length;
+
+  const toggleEnabledProvider = (source: LinkSource) => {
+    setEnabledSources((previous) => {
+      if (previous.includes(source)) {
+        const visibleCount = GLOBAL_PROVIDERS.filter((item) =>
+          previous.includes(item)
+        ).length;
+        if (visibleCount <= 1) return previous;
+        return previous.filter((value) => value !== source);
+      }
+      return [...previous, source];
+    });
   };
 
   const clearAll = () => {
@@ -181,6 +215,40 @@ export default function ReciterFilters({
                 label={riwaya.label}
               />
             ))}
+          </FilterAccordion>
+
+          <FilterAccordion
+            title={formatMessage({
+              id: 'filters.providers',
+              defaultMessage: 'Providers',
+            })}
+            open={providersOpen}
+            onOpenChange={setProvidersOpen}
+            className="mt-2 border-t border-border pt-3"
+          >
+            <li className="px-2 pb-1 text-[12px] text-ink-muted">
+              {formatMessage({
+                id: 'filters.providersHint',
+                defaultMessage:
+                  'Enable or disable providers globally (at least one stays active).',
+              })}
+            </li>
+            {GLOBAL_PROVIDERS.map((source) => {
+              const isEnabled = enabledSources.includes(source);
+              return (
+                <CheckRow
+                  key={source}
+                  checked={isEnabled}
+                  disabled={isEnabled && enabledVisibleCount <= 1}
+                  onChange={() => toggleEnabledProvider(source)}
+                  label={formatMessage({
+                    id: SOURCE_LABEL_IDS[source],
+                    defaultMessage: source,
+                  })}
+                  description={<ProviderBadges source={source} max={2} plain />}
+                />
+              );
+            })}
           </FilterAccordion>
 
           <div className="mt-2 flex min-h-12 items-center justify-between gap-4 border-t border-border px-2 pt-3">
@@ -298,21 +366,31 @@ function FilterAccordion({
 
 function CheckRow({
   checked,
+  disabled = false,
   onChange,
   label,
   description,
 }: {
   checked: boolean;
+  disabled?: boolean;
   onChange: () => void;
   label: string;
   description?: React.ReactNode;
 }) {
   return (
     <li>
-      <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-[8px] px-2 py-1.5 hover:bg-surface-sunken">
+      <label
+        className={cn(
+          'flex min-h-11 items-center gap-3 rounded-[8px] px-2 py-1.5',
+          disabled
+            ? 'cursor-not-allowed opacity-60'
+            : 'cursor-pointer hover:bg-surface-sunken'
+        )}
+      >
         <input
           type="checkbox"
           checked={checked}
+          disabled={disabled}
           onChange={onChange}
           className="focus-ring size-4 shrink-0 rounded border-border-strong text-primary"
         />
