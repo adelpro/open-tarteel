@@ -10,6 +10,7 @@ import {
   followAlongBlockReason,
   getCapabilities,
   hasTiming,
+  isUnauditedHafsRecitation,
   PROVIDER_CAPABILITIES,
 } from './capabilities';
 
@@ -238,5 +239,100 @@ describe('followAlongBlockReason', () => {
         false
       )
     ).toBe('offline');
+  });
+
+  it('keeps unaudited Hafs blocked when unauditedHafsEnabled is false', () => {
+    expect(
+      followAlongBlockReason(
+        LinkSource.QURAN_FOUNDATION,
+        moshaf('168'),
+        true,
+        false,
+        false,
+        false
+      )
+    ).toBe('unaudited');
+    expect(
+      followAlongBlockReason(
+        LinkSource.MP3QURAN_V4,
+        moshaf('999'),
+        true,
+        false,
+        false,
+        false
+      )
+    ).toBe('unaudited');
+  });
+
+  it('allows unaudited Hafs recitations when unauditedHafsEnabled is true', () => {
+    expect(
+      followAlongBlockReason(
+        LinkSource.QURAN_FOUNDATION,
+        moshaf('168'),
+        true,
+        false,
+        false,
+        true
+      )
+    ).toBeNull();
+    expect(
+      followAlongBlockReason(
+        LinkSource.MP3QURAN_V4,
+        moshaf('999'),
+        true,
+        false,
+        false,
+        true
+      )
+    ).toBeNull();
+    expect(
+      isUnauditedHafsRecitation(LinkSource.MP3QURAN_V4, moshaf('999'))
+    ).toBe(true);
+  });
+
+  it('still blocks non-Hafs even when both warshEnabled and unauditedHafsEnabled are true', () => {
+    expect(
+      followAlongBlockReason(
+        LinkSource.QURAN_FOUNDATION,
+        moshaf('2', Riwaya.Qaloon),
+        true,
+        true,
+        false,
+        true
+      )
+    ).toBe('not-hafs');
+  });
+
+  it('still blocks offline, provider, and no-timings when unauditedHafsEnabled is true', () => {
+    expect(
+      followAlongBlockReason(
+        LinkSource.MP3QURAN_V4,
+        moshaf('999'),
+        false,
+        false,
+        false,
+        true
+      )
+    ).toBe('offline');
+    expect(
+      followAlongBlockReason(
+        LinkSource.ITQAN,
+        moshaf('999'),
+        true,
+        false,
+        false,
+        true
+      )
+    ).toBe('provider');
+    expect(
+      followAlongBlockReason(
+        LinkSource.MP3QURAN_V4,
+        moshaf('999', Riwaya.Hafs, false),
+        true,
+        false,
+        false,
+        true
+      )
+    ).toBe('no-timings');
   });
 });

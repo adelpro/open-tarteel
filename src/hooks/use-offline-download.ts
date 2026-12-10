@@ -3,7 +3,11 @@
 import { useAtom, useAtomValue } from 'jotai';
 import { useCallback, useEffect, useMemo } from 'react';
 
-import { selectedReciterAtom, warshFollowAlongAtom } from '@/jotai/atom';
+import {
+  selectedReciterAtom,
+  unauditedHafsFollowAlongAtom,
+  warshFollowAlongAtom,
+} from '@/jotai/atom';
 import { offlineStateAtom } from '@/jotai/offline';
 import {
   deleteDownloads,
@@ -74,6 +78,7 @@ const canUseCache = (): boolean =>
 export function useOfflineDownload() {
   const selectedReciter = useAtomValue(selectedReciterAtom);
   const warshFollowAlong = useAtomValue(warshFollowAlongAtom);
+  const unauditedHafsFollowAlong = useAtomValue(unauditedHafsFollowAlongAtom);
   const [state, setState] = useAtom(offlineStateAtom);
   const {
     cachedUrls,
@@ -305,7 +310,8 @@ export function useOfflineDownload() {
           !canUseFollowAlong(
             selectedReciter.source,
             selectedReciter.moshaf,
-            warshFollowAlong
+            warshFollowAlong,
+            unauditedHafsFollowAlong
           )
         ) {
           return;
@@ -428,6 +434,7 @@ export function useOfflineDownload() {
       selectedReciter,
       setState,
       timingKeys,
+      unauditedHafsFollowAlong,
       warshFollowAlong,
     ]
   );
@@ -447,7 +454,8 @@ export function useOfflineDownload() {
         canUseFollowAlong(
           reciterSnapshot.source,
           reciterSnapshot.moshaf,
-          warshFollowAlong
+          warshFollowAlong,
+          unauditedHafsFollowAlong
         )
       );
       const timingKeysSnapshot = new Set(timingKeys);
@@ -654,6 +662,7 @@ export function useOfflineDownload() {
       selectedReciter,
       setState,
       timingKeys,
+      unauditedHafsFollowAlong,
       warshFollowAlong,
     ]
   );

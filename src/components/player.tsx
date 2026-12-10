@@ -17,15 +17,20 @@ import {
   playerModeAtom,
   selectedReciterAtom,
   spectrumEnabledAtom,
+  unauditedHafsFollowAlongAtom,
   visualizerModelAtom,
   volumeAtom,
   warshFollowAlongAtom,
 } from '@/jotai/atom';
-import { followAlongBlockReason } from '@/services/reciters/capabilities';
+import {
+  followAlongBlockReason,
+  isUnauditedHafsRecitation,
+} from '@/services/reciters/capabilities';
 import { isFollowAlongEnabled } from '@/services/reciters/flags';
 import { Playlist } from '@/types';
 import { cn } from '@/utils';
 import { canUseAudioAnalyser } from '@/utils/audio-cors';
+import { clampStartTime } from '@/utils/start-time';
 
 import { FollowAlongPanel } from './follow-along-panel';
 import PlayerControls from './player-controls';
@@ -57,9 +62,14 @@ const PlaylistDialog = dynamic(
 type Props = {
   playlist: Playlist;
   initialTrackIndex?: number;
+  initialStartTime?: number;
 };
 
-export default function Player({ playlist, initialTrackIndex = 0 }: Props) {
+export default function Player({
+  playlist,
+  initialTrackIndex = 0,
+  initialStartTime,
+}: Props) {
   const { formatMessage } = useIntl();
   const isFullscreen = useAtomValue(fullscreenAtom);
   const [playbackMode] = useAtom(playbackModeAtom);
@@ -67,9 +77,11 @@ export default function Player({ playlist, initialTrackIndex = 0 }: Props) {
   const spectrumEnabled = useAtomValue(spectrumEnabledAtom);
   const followAlongLine = useAtomValue(followAlongLineAtom);
   const warshFollowAlong = useAtomValue(warshFollowAlongAtom);
+  const unauditedHafsFollowAlong = useAtomValue(unauditedHafsFollowAlongAtom);
   const activeMode = useAtomValue(playerModeAtom);
   const selectedReciter = useAtomValue(selectedReciterAtom);
   const previousTrackRef = useRef<number | undefined>(undefined);
+  const pendingStartTimeRef = useRef<number | undefined>(initialStartTime);
   // Browsers fire `pause` before `ended`, so `isPlaying` is already false when
   // the next source mounts. This carries the intent to keep playing across
   // that natural transition.
@@ -100,7 +112,8 @@ export default function Player({ playlist, initialTrackIndex = 0 }: Props) {
           selectedReciter.moshaf,
           isOnline,
           warshFollowAlong,
-          hasOfflineTimings
+          hasOfflineTimings,
+          unauditedHafsFollowAlong
         )
       : null;
 
@@ -224,6 +237,23 @@ export default function Player({ playlist, initialTrackIndex = 0 }: Props) {
     if (!audioRef.current) return;
     if (!isOnline && availableIndices.length === 0) return;
     isPlaying ? audioRef.current.pause() : audioRef.current.play();
+  };
+
+  const handleLoadedMetadata = () => {
+    const audio = audioRef.current;
+    if (
+      audio &&
+      pendingStartTimeRef.current !== undefined &&
+      Number.isFinite(audio.duration)
+    ) {
+      const target = clampStartTime(
+        pendingStartTimeRef.current,
+        audio.duration
+      );
+      audio.currentTime = target;
+      pendingStartTimeRef.current = undefined;
+    }
+    handleTimeUpdate();
   };
 
   const handleTimeUpdate = () => {
@@ -366,7 +396,7 @@ export default function Player({ playlist, initialTrackIndex = 0 }: Props) {
               className="sr-only"
               onTimeUpdate={handleTimeUpdate}
               onDurationChange={handleTimeUpdate}
-              onLoadedMetadata={handleTimeUpdate}
+              onLoadedMetadata={handleLoadedMetadata}
               onEnded={handleTrackEnded}
               src={playlist[currentTrack]?.link}
               preload="metadata"
@@ -386,10 +416,19 @@ export default function Player({ playlist, initialTrackIndex = 0 }: Props) {
           followAlongBlock === null ? (
             <FollowAlongPanel
               audio={audioElement}
+              reciterId={selectedReciter.id}
+              reciterName={selectedReciter.name}
               source={selectedReciter.source}
               moshafId={selectedReciter.moshaf.id}
               surah={currentTrack + 1}
               riwaya={selectedReciter.moshaf.riwaya}
+              isExperimental={
+                unauditedHafsFollowAlong &&
+                isUnauditedHafsRecitation(
+                  selectedReciter.source,
+                  selectedReciter.moshaf
+                )
+              }
             />
           ) : isFollowAlongEnabled() &&
             followAlongLine &&

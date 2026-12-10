@@ -14,6 +14,7 @@ import { fullscreenAtom, selectedReciterAtom } from '@/jotai/atom';
 import type { Reciter } from '@/types';
 import { LinkSource } from '@/types';
 import { buildLocalPlaylist } from '@/utils/build-local-playlist';
+import { parseStartTime } from '@/utils/start-time';
 
 const Player = dynamic(() => import('@/components/player'), {
   ssr: false,
@@ -36,6 +37,7 @@ function ReciterContent({
   const { formatMessage, locale } = useIntl();
   const searchParams = useSearchParams();
   const queryMoshafId = searchParams.get('moshafId') ?? undefined;
+  const initialStartTime = parseStartTime(searchParams.get('t'));
   const [mounted, setMounted] = useState(false);
   const [detailError, setDetailError] = useState(false);
   const [retryKey, setRetryKey] = useState(0);
@@ -245,6 +247,7 @@ function ReciterContent({
             key={`${activeReciter.id}:${activeReciter.moshaf.id}:${initialTrackIndex}`}
             playlist={activeReciter.moshaf.playlist}
             initialTrackIndex={initialTrackIndex}
+            initialStartTime={initialStartTime}
           />
         </Suspense>
       ) : (

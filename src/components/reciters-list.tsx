@@ -30,11 +30,13 @@ import {
   enabledSourcesAtom,
   reciterListPinnedAtom,
   selectedReciterAtom,
+  unauditedHafsFollowAlongAtom,
   warshFollowAlongAtom,
 } from '@/jotai/atom';
 import {
   canDownload,
   canUseFollowAlong,
+  isUnauditedHafsRecitation,
 } from '@/services/reciters/capabilities';
 import { Reciter } from '@/types';
 import { cn, generateFavId } from '@/utils';
@@ -47,6 +49,7 @@ import ReciterFilters from './reciter-filters';
 import Sheet from './sheet';
 import SimpleSkeleton from './simple-skeleton';
 import Segmented from './ui/segmented';
+import Tag from './ui/tag';
 
 type Props = {
   isOpen: boolean;
@@ -80,6 +83,7 @@ export default function RecitersList({ isOpen, setIsOpen }: Props) {
   const { isReciterDownloaded, records } = useOfflineDownload();
   const enabledSources = useAtomValue(enabledSourcesAtom);
   const warshFollowAlong = useAtomValue(warshFollowAlongAtom);
+  const unauditedHafsFollowAlong = useAtomValue(unauditedHafsFollowAlongAtom);
   const recitersBySource = useMemo(
     () =>
       reciters.filter((r) =>
@@ -161,7 +165,12 @@ export default function RecitersList({ isOpen, setIsOpen }: Props) {
     }
     if (showFollowAlongOnly) {
       result = result.filter((r) =>
-        canUseFollowAlong(r.source, r.moshaf, warshFollowAlong)
+        canUseFollowAlong(
+          r.source,
+          r.moshaf,
+          warshFollowAlong,
+          unauditedHafsFollowAlong
+        )
       );
     }
     return result;
@@ -174,6 +183,7 @@ export default function RecitersList({ isOpen, setIsOpen }: Props) {
     showDownloadableOnly,
     showFollowAlongOnly,
     warshFollowAlong,
+    unauditedHafsFollowAlong,
   ]);
 
   // A filter change starts the list from the top again.
@@ -490,10 +500,24 @@ export default function RecitersList({ isOpen, setIsOpen }: Props) {
                           {formatRiwayaWithTariq(reciter.moshaf, formatMessage)}
                         </span>
                       </span>
-                      <span className="mt-0.5 block min-w-0 truncate whitespace-nowrap text-[13px] text-muted">
-                        {styleLabel
-                          ? `${sourceLabel} · ${styleLabel}`
-                          : sourceLabel}
+                      <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[13px] text-muted">
+                        <span className="min-w-0 truncate whitespace-nowrap">
+                          {styleLabel
+                            ? `${sourceLabel} · ${styleLabel}`
+                            : sourceLabel}
+                        </span>
+                        {unauditedHafsFollowAlong &&
+                        isUnauditedHafsRecitation(
+                          reciter.source,
+                          reciter.moshaf
+                        ) ? (
+                          <Tag variant="status" tone="warning" size="xs">
+                            {formatMessage({
+                              id: 'followAlong.experimentalBadge',
+                              defaultMessage: 'Experimental',
+                            })}
+                          </Tag>
+                        ) : null}
                       </span>
                     </span>
                     <span className="flex w-12 shrink-0 flex-col items-end gap-1 text-xs leading-none text-muted">
