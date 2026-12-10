@@ -353,5 +353,13 @@
   "settings.timingReport": "الإبلاغ عن التوقيت",
   "settings.timingReportDescription": "معطّل افتراضيًا. يضيف أزرار نسخ التفاصيل والإبلاغ عن التوقيت أسفل سطر التلاوة.",
   "filters.providers": "المزودون",
-  "filters.providersHint": "تفعيل أو تعطيل المزودين على مستوى التطبيق (يبقى مزود واحد على الأقل مفعّلًا)."
+  "filters.providersHint": "تفعيل أو تعطيل المزودين على مستوى التطبيق (يبقى مزود واحد على الأقل مفعّلًا).",
+  "settings.back": "رجوع",
+  "settings.subtitle": "اللغة والمظهر والتنزيلات لهذا الجهاز.",
+  "settings.appearance": "المظهر",
+  "settings.playback": "التشغيل",
+  "player.visualizerStyle": "نمط الطيف",
+  "player.bars": "أعمدة",
+  "player.peaks": "قمم",
+  "player.waves": "أمواج"
 }

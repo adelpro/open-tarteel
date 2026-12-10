@@ -334,5 +334,13 @@
   "settings.timingReport": "Timing-Meldung",
   "settings.timingReportDescription": "Standardmäßig aus. Fügt Aktionen zum Kopieren und Melden im Mitlesebereich hinzu.",
   "filters.providers": "Anbieter",
-  "filters.providersHint": "Anbieter global aktivieren oder deaktivieren (mindestens einer bleibt aktiv)."
+  "filters.providersHint": "Anbieter global aktivieren oder deaktivieren (mindestens einer bleibt aktiv).",
+  "settings.back": "Zurück",
+  "settings.subtitle": "Sprache, Erscheinungsbild und Downloads für dieses Gerät.",
+  "settings.appearance": "Erscheinungsbild",
+  "settings.playback": "Wiedergabe",
+  "player.visualizerStyle": "Spektrum-Stil",
+  "player.bars": "Balken",
+  "player.peaks": "Spitzen",
+  "player.waves": "Wellen"
 }

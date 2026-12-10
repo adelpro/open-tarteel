@@ -352,5 +352,13 @@
   "settings.timingReport": "Timing report",
   "settings.timingReportDescription": "Off by default. Adds Copy details and Report timing actions to the follow-along panel.",
   "filters.providers": "Providers",
-  "filters.providersHint": "Enable or disable providers globally (at least one stays active)."
+  "filters.providersHint": "Enable or disable providers globally (at least one stays active).",
+  "settings.back": "Back",
+  "settings.subtitle": "Language, appearance, and downloads for this device.",
+  "settings.appearance": "Appearance",
+  "settings.playback": "Playback",
+  "player.visualizerStyle": "Spectrum style",
+  "player.bars": "Bars",
+  "player.peaks": "Peaks",
+  "player.waves": "Waves"
 }
