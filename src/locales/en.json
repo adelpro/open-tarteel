@@ -272,6 +272,7 @@
   "offline.noDownloadedSurahs": "No downloaded surahs for this reciter. Connect to the internet to stream or download.",
   "offline.playbackRestricted": "Offline mode: playing downloaded surahs only",
   "tahfeez.modeLabel": "Tahfeez",
+  "tahfeez.modeDisabledProvider": "Tahfeez mode is only available for quran.foundation reciters",
   "tahfeez.modeDisabledOffline": "Tahfeez mode is unavailable while offline",
   "tahfeez.modeDisabledNoTimings": "This recitation has no ayah timings",
   "tahfeez.listeningLabel": "Listening",
