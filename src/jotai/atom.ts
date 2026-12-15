@@ -131,6 +131,10 @@ export const filtersRiwayatOpenAtom = createAtomWithStorage<boolean>(
   'filters-riwayat-open',
   true
 );
+export const filtersProvidersOpenAtom = createAtomWithStorage<boolean>(
+  'filters-providers-open',
+  true
+);
 
 export type PlayerMode = 'listening' | 'tahfeez';
 

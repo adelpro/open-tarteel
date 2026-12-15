@@ -5,9 +5,14 @@ import React, { useEffect, useId, useRef, useState } from 'react';
 import { MdClose, MdExpandMore, MdTune } from 'react-icons/md';
 import { useIntl } from 'react-intl';
 
-import { filtersRiwayatOpenAtom, filtersSourcesOpenAtom } from '@/jotai/atom';
+import { PROVIDER_SOURCES, SOURCE_LABEL_IDS } from '@/constants';
+import {
+  filtersProvidersOpenAtom,
+  filtersRiwayatOpenAtom,
+  filtersSourcesOpenAtom,
+} from '@/jotai/atom';
 import { LinkSource, Riwaya } from '@/types';
-import { cn } from '@/utils';
+import { cn, toggleEnabledSource } from '@/utils';
 
 import ProviderBadges from './provider-badge';
 import Switch from './ui/switch';
@@ -26,6 +31,8 @@ type Props = {
   onDownloadableOnlyChange: (value: boolean) => void;
   followAlongOnly: boolean;
   onFollowAlongOnlyChange: (value: boolean) => void;
+  enabledProviders: LinkSource[];
+  onProvidersChange: (sources: LinkSource[]) => void;
   resultCount: number;
 };
 
@@ -44,12 +51,15 @@ export default function ReciterFilters({
   onDownloadableOnlyChange,
   followAlongOnly,
   onFollowAlongOnlyChange,
+  enabledProviders,
+  onProvidersChange,
   resultCount,
 }: Props) {
   const { formatMessage } = useIntl();
   const [open, setOpen] = useState(false);
   const [sourcesOpen, setSourcesOpen] = useAtom(filtersSourcesOpenAtom);
   const [riwayatOpen, setRiwayatOpen] = useAtom(filtersRiwayatOpenAtom);
+  const [providersOpen, setProvidersOpen] = useAtom(filtersProvidersOpenAtom);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
@@ -183,6 +193,38 @@ export default function ReciterFilters({
             ))}
           </FilterAccordion>
 
+          <FilterAccordion
+            title={formatMessage({
+              id: 'filters.providers',
+              defaultMessage: 'Providers',
+            })}
+            description={formatMessage({
+              id: 'filters.providersHint',
+              defaultMessage:
+                'Turn a provider on or off for the whole app. At least one stays on.',
+            })}
+            open={providersOpen}
+            onOpenChange={setProvidersOpen}
+            className="mt-2 border-t border-border pt-3"
+          >
+            {PROVIDER_SOURCES.map((source) => (
+              <CheckRow
+                key={source}
+                checked={enabledProviders.includes(source)}
+                onChange={() =>
+                  onProvidersChange(
+                    toggleEnabledSource(enabledProviders, source)
+                  )
+                }
+                label={formatMessage({
+                  id: SOURCE_LABEL_IDS[source],
+                  defaultMessage: source,
+                })}
+                description={<ProviderBadges source={source} max={2} plain />}
+              />
+            ))}
+          </FilterAccordion>
+
           <div className="mt-2 flex min-h-12 items-center justify-between gap-4 border-t border-border px-2 pt-3">
             <div>
               <p className="text-[14px] font-bold text-ink">
@@ -267,12 +309,14 @@ export default function ReciterFilters({
 
 function FilterAccordion({
   title,
+  description,
   open,
   onOpenChange,
   children,
   className,
 }: {
   title: string;
+  description?: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   children: React.ReactNode;
@@ -291,6 +335,9 @@ function FilterAccordion({
           aria-hidden="true"
         />
       </summary>
+      {description ? (
+        <p className="px-2 pb-1 text-[12px] text-ink-muted">{description}</p>
+      ) : null}
       <ul className="divide-y divide-border">{children}</ul>
     </details>
   );

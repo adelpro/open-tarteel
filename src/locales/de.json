@@ -71,6 +71,8 @@
   "filters.showResults": "{count} Rezitatoren anzeigen",
   "filters.downloadableHint": "Nur Quellen, die Offline-Downloads erlauben.",
   "filters.followAlongHint": "Nur Rezitationen mit Wort-Timings.",
+  "filters.providers": "Anbieter",
+  "filters.providersHint": "Anbieter für die ganze App ein- oder ausschalten. Mindestens einer bleibt aktiv.",
   "allReciters": "Alle Rezitatoren",
   "reciter.recent": "Zuletzt verwendet",
   "reciter.openSelector": "Rezitatorauswahl öffnen",

@@ -71,6 +71,8 @@
   "filters.showResults": "Show {count} reciters",
   "filters.downloadableHint": "Only sources that allow offline downloads.",
   "filters.followAlongHint": "Only recitations with word-level timings.",
+  "filters.providers": "Providers",
+  "filters.providersHint": "Turn a provider on or off for the whole app. At least one stays on.",
   "allReciters": "All Reciters",
   "reciter.recent": "Recent",
   "reciter.openSelector": "Open reciter selector",

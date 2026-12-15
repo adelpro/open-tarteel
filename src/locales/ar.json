@@ -71,6 +71,8 @@
   "filters.showResults": "إظهار {count} قارئ",
   "filters.downloadableHint": "المصادر التي تسمح بالتحميل للاستماع دون إنترنت فقط.",
   "filters.followAlongHint": "التلاوات التي توفّر توقيتًا على مستوى الكلمة.",
+  "filters.providers": "المزوّدون",
+  "filters.providersHint": "فعّل مزوّدًا أو أوقفه في كل التطبيق. يبقى واحد على الأقل مفعّلًا.",
   "allReciters": "جميع الروايات",
   "reciter.recent": "سمعت مؤخراً",
   "reciter.openSelector": "فتح اختيار القارئ",

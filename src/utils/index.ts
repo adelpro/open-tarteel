@@ -11,3 +11,4 @@ export * from './normalize-app-url';
 export * from './sanitize-html';
 export * from './search';
 export * from './surah-name';
+export * from './toggle-enabled-source';

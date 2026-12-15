@@ -78,7 +78,7 @@ export default function RecitersList({ isOpen, setIsOpen }: Props) {
   const isDownloadedOnlyEffective = showDownloadedOnly || !isOnline;
   const { reciters, loading, error } = useReciters();
   const { isReciterDownloaded, records } = useOfflineDownload();
-  const enabledSources = useAtomValue(enabledSourcesAtom);
+  const [enabledSources, setEnabledSources] = useAtom(enabledSourcesAtom);
   const warshFollowAlong = useAtomValue(warshFollowAlongAtom);
   const recitersBySource = useMemo(
     () =>
@@ -379,6 +379,8 @@ export default function RecitersList({ isOpen, setIsOpen }: Props) {
             onDownloadableOnlyChange={setShowDownloadableOnly}
             followAlongOnly={showFollowAlongOnly}
             onFollowAlongOnlyChange={setShowFollowAlongOnly}
+            enabledProviders={enabledSources}
+            onProvidersChange={setEnabledSources}
             resultCount={filteredReciters.length}
           />
 

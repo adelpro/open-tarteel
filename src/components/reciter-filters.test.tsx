@@ -1,4 +1,10 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from '@testing-library/react';
 import { Provider } from 'jotai';
 import { IntlProvider } from 'react-intl';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -24,10 +30,14 @@ const callbacks = () => ({
   onRiwiyatChange: vi.fn(),
   onDownloadableOnlyChange: vi.fn(),
   onFollowAlongOnlyChange: vi.fn(),
+  onProvidersChange: vi.fn(),
 });
 
 const renderFilters = (
-  overrides: { followAlongOnly?: boolean } = {},
+  overrides: {
+    followAlongOnly?: boolean;
+    enabledProviders?: LinkSource[];
+  } = {},
   cbs = callbacks()
 ) => {
   render(
@@ -46,6 +56,13 @@ const renderFilters = (
           onDownloadableOnlyChange={cbs.onDownloadableOnlyChange}
           followAlongOnly={overrides.followAlongOnly ?? false}
           onFollowAlongOnlyChange={cbs.onFollowAlongOnlyChange}
+          enabledProviders={
+            overrides.enabledProviders ?? [
+              LinkSource.QURAN_FOUNDATION,
+              LinkSource.ITQAN,
+            ]
+          }
+          onProvidersChange={cbs.onProvidersChange}
           resultCount={3}
         />
       </IntlProvider>
@@ -153,5 +170,61 @@ describe('ReciterFilters', () => {
     expect(children[1].className).toContain('overflow-y-auto');
     expect(children[1].className).not.toContain('calc(80dvh');
     expect(children[2].className).toContain('shrink-0');
+  });
+
+  it('lists every provider, including ones with no reciters loaded', () => {
+    renderFilters();
+
+    const providers = within(disclosure('Providers'));
+    expect(providers.getByRole('checkbox', { name: /^Itqan/ })).toBeChecked();
+    expect(
+      providers.getByRole('checkbox', { name: /^MP3 Quran(?! v4)/ })
+    ).not.toBeChecked();
+    expect(
+      providers.getByRole('checkbox', { name: /^Qurani\.ai/ })
+    ).not.toBeChecked();
+  });
+
+  it('turns a provider on', () => {
+    const cbs = renderFilters();
+
+    const providers = within(disclosure('Providers'));
+    fireEvent.click(
+      providers.getByRole('checkbox', { name: /^MP3 Quran(?! v4)/ })
+    );
+
+    expect(cbs.onProvidersChange).toHaveBeenCalledWith([
+      LinkSource.QURAN_FOUNDATION,
+      LinkSource.ITQAN,
+      LinkSource.MP3QURAN,
+    ]);
+    expect(cbs.onSourcesChange).not.toHaveBeenCalled();
+  });
+
+  it('turns a provider off', () => {
+    const cbs = renderFilters();
+
+    const providers = within(disclosure('Providers'));
+    fireEvent.click(providers.getByRole('checkbox', { name: /^Itqan/ }));
+
+    expect(cbs.onProvidersChange).toHaveBeenCalledWith([
+      LinkSource.QURAN_FOUNDATION,
+    ]);
+  });
+
+  it('keeps the last enabled provider on', () => {
+    const cbs = renderFilters({ enabledProviders: [LinkSource.ITQAN] });
+
+    const providers = within(disclosure('Providers'));
+    fireEvent.click(providers.getByRole('checkbox', { name: /^Itqan/ }));
+
+    expect(cbs.onProvidersChange).toHaveBeenCalledWith([LinkSource.ITQAN]);
+  });
+
+  it('does not clear the provider switches with the filters', () => {
+    const cbs = renderFilters();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Clear all' }));
+    expect(cbs.onProvidersChange).not.toHaveBeenCalled();
   });
 });

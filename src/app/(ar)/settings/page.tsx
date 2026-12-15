@@ -13,6 +13,7 @@ import ThemePicker from '@/components/theme-picker';
 import Row from '@/components/ui/row';
 import Segmented from '@/components/ui/segmented';
 import Switch from '@/components/ui/switch';
+import { PROVIDER_SOURCES, SOURCE_LABEL_IDS } from '@/constants';
 import type {
   ScriptureFont,
   WordAnticipationMs,
@@ -30,29 +31,16 @@ import {
   wordAnticipationAtom,
 } from '@/jotai/atom';
 import { type OfflineMode, offlineModeAtom } from '@/jotai/offline-mode';
-import { isMp3QuranV4Enabled } from '@/services/reciters/flags';
 import { LinkSource } from '@/types';
+import { toggleEnabledSource } from '@/utils';
 
 export const dynamic = 'force-dynamic';
 
-const AVAILABLE_SOURCES: { source: LinkSource; id: string }[] = [
-  // The two word-timing providers are the defaults, so they come first.
-  {
-    source: LinkSource.QURAN_FOUNDATION,
-    id: 'settings.source.quranfoundation',
-  },
-  ...(isMp3QuranV4Enabled()
-    ? [
-        {
-          source: LinkSource.MP3QURAN_V4,
-          id: 'settings.source.mp3quranv4',
-        },
-      ]
-    : []),
-  { source: LinkSource.MP3QURAN, id: 'settings.source.mp3quran' },
-  { source: LinkSource.ITQAN, id: 'settings.source.itqan' },
-  { source: LinkSource.QURANAI, id: 'settings.source.quranai' },
-];
+const AVAILABLE_SOURCES: { source: LinkSource; id: string }[] =
+  PROVIDER_SOURCES.map((source) => ({
+    source,
+    id: SOURCE_LABEL_IDS[source],
+  }));
 
 function Group({
   title,
@@ -189,13 +177,7 @@ export default function SettingsPage() {
   };
 
   const toggleSource = (source: LinkSource) => {
-    setEnabledSources((previous) => {
-      if (previous.includes(source)) {
-        if (previous.length <= 1) return previous;
-        return previous.filter((value) => value !== source);
-      }
-      return [...previous, source];
-    });
+    setEnabledSources((previous) => toggleEnabledSource(previous, source));
   };
 
   const selectAll = () => {
